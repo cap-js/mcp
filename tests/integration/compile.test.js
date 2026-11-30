@@ -1,6 +1,6 @@
 const cds = require('@sap/cds')
 const z = require('zod')
-const { createPerActionInputSchema } = require('../../lib/utils/cds-to-schema')
+const { createPerActionInputSchema } = require('../../lib/utils/cds-to-zod')
 
 const { exec } = require('child_process')
 const { promisify } = require('util')
