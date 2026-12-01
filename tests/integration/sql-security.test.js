@@ -251,6 +251,47 @@ describe('SQL Format Security', () => {
       })
       expect(error).to.not.be.null
     })
+
+    it('blocks correlated subselect targeting other service in column', async () => {
+      const { callTool } = mcpClient()
+      const { error, content } = await callTool('query', {
+        cql: 'SELECT (SELECT title FROM AdminService.Books WHERE ID = CatalogService.Books.ID) as leaked FROM CatalogService.Books LIMIT 1'
+      })
+      expect(error, `LEAK: ${JSON.stringify(content)}`).to.not.be.null
+    })
+
+    it('blocks correlated subselect targeting other service in column with infix filter', async () => {
+      const { callTool } = mcpClient()
+      const { error, content } = await callTool('query', {
+        cql: 'SELECT (SELECT title FROM AdminService.Books[ID=201]) as leaked FROM CatalogService.Books LIMIT 1'
+      })
+      expect(error, `LEAK: ${JSON.stringify(content)}`).to.not.be.null
+    })
+
+    it('blocks FROM path navigation to unexposed entity', async () => {
+      const { callTool } = mcpClient()
+      // CatalogService exposes Books but not Genres; Books:genre must not leak it
+      const { error, content } = await callTool('query', {
+        cql: 'SELECT ID, descr FROM CatalogService.Books:genre'
+      })
+      expect(error, `LEAK: ${JSON.stringify(content)}`).to.not.be.null
+    })
+
+    it('blocks FROM path navigation to unexposed entity with infix filter', async () => {
+      const { callTool } = mcpClient()
+      const { error, content } = await callTool('query', {
+        cql: 'SELECT ID FROM CatalogService.Books[ID=201]:genre'
+      })
+      expect(error, `LEAK: ${JSON.stringify(content)}`).to.not.be.null
+    })
+
+    it('blocks column subselect whose FROM path navigates to unexposed entity', async () => {
+      const { callTool } = mcpClient()
+      const { error, content } = await callTool('query', {
+        cql: 'SELECT ID, (SELECT descr FROM CatalogService.Books[ID=201]:genre LIMIT 1) as leaked FROM CatalogService.Books LIMIT 1'
+      })
+      expect(error, `LEAK: ${JSON.stringify(content)}`).to.not.be.null
+    })
   })
 
   describe('DML rejection (regression tests)', () => {
