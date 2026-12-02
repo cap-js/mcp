@@ -9,6 +9,35 @@ module.exports = class CatalogService extends cds.ApplicationService {
       if (book.stock > 111) book.title += ` -- 11% discount!`
     })
 
+    this.on('previewBook', async (req) => {
+      const book = await this.read(Books, req.data.book)
+      if (!book) return req.reject(404, 'Book not found')
+      const preview = require('./previews.json')[book.ID]
+      return {
+        ID: book.ID,
+        title: book.title,
+        author: book.author,
+        description: book.descr,
+        price: book.price,
+        currency: book.currency_code,
+        stock: book.stock,
+        pages: preview?.pages || [],
+        source: preview?.source || ''
+      }
+    })
+
+    this.on('inventoryDashboard', async () => {
+      const books = await this.read(Books).columns(
+        'ID',
+        'title',
+        'author',
+        'stock',
+        'price',
+        'currency_code'
+      )
+      return books.map((book) => ({ ...book, currency: book.currency_code }))
+    })
+
     // Simple arithmetic - something OData can't do
     this.on('sum', (req) => {
       const { x, y } = req.data
