@@ -47,7 +47,9 @@
                 "validateEmail",
                 "submitOrder",
                 "applyDiscount",
-                "validateOrder"
+                "validateOrder",
+                "previewBook",
+                "inventoryDashboard"
               ]
             }
           }
@@ -79,6 +81,11 @@
         "readOnlyHint": true,
         "idempotentHint": true,
         "openWorldHint": false
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://cap-mcp/query"
+        }
       }
     },
     {
@@ -101,7 +108,9 @@
               "validateEmail",
               "submitOrder",
               "applyDiscount",
-              "validateOrder"
+              "validateOrder",
+              "previewBook",
+              "inventoryDashboard"
             ],
             "description": "The action or function to call"
           },
@@ -120,6 +129,55 @@
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
+      }
+    },
+    {
+      "name": "previewBook",
+      "description": "Open a book cover and read its opening pages. Try book 201 or 207. Returns: {ID: Integer, title: String, author: String, description: LargeString, price: Decimal, currency: String, stock: Integer, pages: Array of LargeString, source: String}",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "book": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["book"],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://cap-mcp/CatalogService/previewBook"
+        }
+      }
+    },
+    {
+      "name": "inventoryDashboard",
+      "description": "Explore stock levels and plan replenishment in an interactive inventory dashboard. Returns: Array of {ID: Integer, title: String, author: String, stock: Integer, price: Decimal, currency: String}",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://cap-mcp/CatalogService/inventoryDashboard"
+        }
       }
     }
   ]

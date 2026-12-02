@@ -9,3 +9,15 @@ path = "**"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 SAP SE or an SAP affiliate company and @cap-js/mcp contributors"
 SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["lib/apps/runtime.js", "lib/apps/THIRD-PARTY-NOTICES.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "See lib/apps/THIRD-PARTY-NOTICES.txt and bundled source notices"
+SPDX-License-Identifier = "Apache-2.0 AND MIT"
+
+[[annotations]]
+path = "tests/bookshop/srv/previews.json"
+precedence = "override"
+SPDX-FileCopyrightText = "Emily Brontë, Charlotte Brontë, and Standard Ebooks contributors (public domain)"
+SPDX-License-Identifier = "CC0-1.0"

@@ -6,6 +6,10 @@
 
 ## Version 1.5.0 - tbd
 
+### Added
+
+- MCP Apps query list and per-action HTML resources, with book preview/ordering and inventory planning examples.
+
 ### Changed
 
 - Skip `describe` tool when `per_action_tool` is enabled and the service exposes only actions/functions (no entities)

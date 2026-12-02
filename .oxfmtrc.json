@@ -3,5 +3,6 @@
   "semi": false,
   "printWidth": 100,
   "trailingComma": "none",
-  "singleQuote": true
+  "singleQuote": true,
+  "ignorePatterns": ["lib/apps/runtime.js"]
 }

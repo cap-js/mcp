@@ -31,7 +31,9 @@
     "generate:snapshots": "cd tests/bookshop && cds c srv -s CatalogService -2 mcp > __snapshots__/catalog-service-card.json",
     "lint": "npx eslint .",
     "format": "oxfmt",
-    "format:check": "oxfmt --check"
+    "format:check": "oxfmt --check",
+    "build:apps": "esbuild lib/apps/runtime-source.mjs --bundle --format=iife --minify --legal-comments=inline --outfile=lib/apps/runtime.js",
+    "test:apps-browser": "node tests/browser/apps.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/node": "^2.0.0",
@@ -41,6 +43,9 @@
   },
   "devDependencies": {
     "@cap-js/cds-test": "^1.0.1",
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
+    "@playwright/test": "^1.65.1",
+    "esbuild": "^0.28.2",
     "oxfmt": ">=0.70.0"
   },
   "peerDependencies": {
