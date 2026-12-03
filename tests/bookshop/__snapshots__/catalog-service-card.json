@@ -1,5 +1,5 @@
 {
-  "$schema": "https://pages.github.tools.sap/CPA/mcp-protocol/spec-v1/mcp-server-card-spec.schema.json",
+  "$schema": "https://TODO",
   "name": "sap.cds.services/catalog",
   "title": "CatalogService",
   "version": "1.0.0",
