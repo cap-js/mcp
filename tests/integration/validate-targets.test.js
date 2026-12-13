@@ -314,4 +314,118 @@ describe('validateCqnTargets', () => {
       expect(result.entity).toBe('Ext.Defaults')
     })
   })
+
+  // Path resolution needs a model; these synthetic definitions cover shapes the
+  // bookshop model lacks (structured elements, an unlisted target behind a struct).
+  describe('association paths (with definitions)', () => {
+    const definitions = {
+      'S.Books': {
+        elements: {
+          ID: {},
+          title: {},
+          author: { target: 'S.Authors' },
+          genre: { target: 'S.Genres' },
+          address: { elements: { city: {}, country: { target: 'S.Countries' } } },
+          secret: { '@cds.api.ignore': true }
+        }
+      },
+      'S.Authors': { elements: { ID: {}, name: {}, books: { target: 'S.Books' } } },
+      'S.Genres': { elements: { ID: {}, name: {} } },
+      'S.Countries': { elements: { code: {} } }
+    }
+    const check = (SELECT, navigableEntities) =>
+      validateCqnTargets(
+        { SELECT },
+        { allowedEntities: ['Books', 'Genres'], serviceName: 'S', definitions, navigableEntities }
+      )
+    const from = { ref: ['S.Books'] }
+
+    it('allows a path to an allowed entity', () => {
+      expect(check({ from, columns: [{ ref: ['genre', 'name'] }] })).toEqual({ valid: true })
+    })
+
+    it('rejects a path to an entity that is not allowed', () => {
+      const result = check({ from, columns: [{ ref: ['author', 'name'] }] })
+      expect(result).toMatchObject({
+        valid: false,
+        reason: 'path-not-allowed',
+        entity: 'author.name'
+      })
+    })
+
+    it('uses navigableEntities for path targets when given', () => {
+      const columns = [{ ref: ['author', 'name'] }]
+      expect(check({ from, columns }, ['Books', 'Genres', 'Authors'])).toEqual({ valid: true })
+    })
+
+    it('keeps FROM targets restricted to allowedEntities', () => {
+      const result = check({ from: { ref: ['S.Authors'] } }, ['Books', 'Genres', 'Authors'])
+      expect(result.valid).toBe(false)
+    })
+
+    it('descends into structured elements', () => {
+      expect(check({ from, columns: [{ ref: ['address', 'city'] }] })).toEqual({ valid: true })
+      const result = check({ from, columns: [{ ref: ['address', 'country', 'code'] }] })
+      expect(result).toMatchObject({ valid: false, reason: 'path-not-allowed' })
+    })
+
+    it('allows inline on a structured element', () => {
+      const columns = [{ ref: ['address'], inline: [{ ref: ['city'] }] }]
+      expect(check({ from, columns })).toEqual({ valid: true })
+    })
+
+    it('rejects @cds.api.ignore elements', () => {
+      const result = check({ from, columns: [{ ref: ['secret'] }] })
+      expect(result).toMatchObject({ valid: false, reason: 'path-not-allowed' })
+    })
+
+    it('rejects refs that cannot be resolved', () => {
+      for (const ref of [['nope'], ['genre', 'nope'], ['title', 'nope'], ['x', 'author', 'name']]) {
+        expect(check({ from, columns: [{ ref }] })).toMatchObject({
+          valid: false,
+          reason: 'path-not-resolved'
+        })
+      }
+    })
+
+    it('resolves $self and skips other $ variables', () => {
+      expect(check({ from, where: [{ ref: ['$user', 'id'] }, '=', { val: 'x' }] })).toEqual({
+        valid: true
+      })
+      const result = check({ from, columns: [{ ref: ['$self', 'author', 'name'] }] })
+      expect(result).toMatchObject({ valid: false, reason: 'path-not-allowed' })
+    })
+
+    it('resolves join aliases, also in the ON condition', () => {
+      const join = {
+        join: 'inner',
+        args: [
+          { ref: ['S.Books'], as: 'b' },
+          { ref: ['S.Genres'], as: 'g' }
+        ],
+        on: [{ ref: ['b', 'genre', 'ID'] }, '=', { ref: ['g', 'ID'] }]
+      }
+      expect(check({ from: join, columns: [{ ref: ['g', 'name'] }] })).toEqual({ valid: true })
+      const result = check({ from: join, columns: [{ ref: ['b', 'author', 'name'] }] })
+      expect(result).toMatchObject({ valid: false, reason: 'path-not-allowed' })
+    })
+
+    it('checks paths through an association selected in a derived table', () => {
+      const derived = { SELECT: { from, columns: [{ ref: ['author'] }] }, as: 'x' }
+      const result = check({ from: derived, columns: [{ ref: ['x', 'author', 'name'] }] })
+      expect(result.valid).toBe(false)
+    })
+
+    it('checks expand targets and the refs nested in them', () => {
+      const ok = [{ ref: ['genre'], expand: [{ ref: ['name'] }] }]
+      expect(check({ from, columns: ok })).toEqual({ valid: true })
+      const denied = [{ ref: ['author'], expand: ['*'] }]
+      expect(check({ from, columns: denied })).toMatchObject({ reason: 'expand-not-allowed' })
+    })
+
+    it('skips path checks for callers that pass no definitions', () => {
+      const cqn = { SELECT: { from, columns: [{ ref: ['author', 'name'] }] } }
+      expect(validateCqnTargets(cqn, ['Books'], 'S')).toEqual({ valid: true })
+    })
+  })
 })

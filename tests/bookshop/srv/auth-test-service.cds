@@ -39,6 +39,16 @@ service AuthTestService {
   // (testing @requires alone is sufficient; this entity tests that @requires gates correctly)
   entity RequiresAndRestrictAdmin as projection on my.Books { ID, title, stock } where ID < 1000;
 
+  // --- instance-based @restrict on an association target ---
+  // InstanceAuthors has a conditional READ grant (where) for authenticated users and an
+  // unconditional one for admin; InstanceBooks is open and points to it.
+  entity InstanceBooks as projection on my.Books {
+    ID, title, author : redirected to InstanceAuthors
+  } where ID < 1000;
+  entity InstanceAuthors as projection on my.Authors {
+    ID, name, books : redirected to InstanceBooks
+  };
+
   // --- action-level @requires ---
   @description: 'Admin-only action'
   action adminAction(x: Integer) returns Integer;
@@ -70,6 +80,10 @@ annotate AuthTestService.RestrictMultiPrivilege with @(restrict: [
   { grant: 'READ', to: 'editor' }
 ]);
 annotate AuthTestService.RequiresAndRestrictAdmin with @(requires: 'admin');
+annotate AuthTestService.InstanceAuthors with @(restrict: [
+  { grant: 'READ', to: 'authenticated-user', where: 'ID = 101' },
+  { grant: 'READ', to: 'admin' }
+]);
 
 // action-level @requires
 annotate AuthTestService.adminAction with @(requires: 'admin');
