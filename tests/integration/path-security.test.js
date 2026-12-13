@@ -157,4 +157,100 @@ describe('Association path access control (CQL mode)', () => {
       expect(new Set(data.map((row) => row.author_name)).size).to.be.greaterThan(1)
     })
   })
+
+  // CAP applies the instance filter only to the outermost query's own target: not to the
+  // sources of subqueries, derived tables and joins, nor to the head or intermediate
+  // entities of a FROM path. bob may read InstanceAuthors 101 only; book 207 is by 107.
+  describe('blocks instance-filtered entities outside the query target', () => {
+    const bob = () => mcpClient('/mcp/auth-test', 'bob:')
+    const alice = () => mcpClient('/mcp/auth-test', 'alice:')
+    const B = 'AuthTestService.InstanceBooks'
+    const A = 'AuthTestService.InstanceAuthors'
+    const ids = (data) => data.map((row) => row.ID).sort()
+
+    describe('as the source of a subquery', () => {
+      const leaks = {
+        'in where': `SELECT ID FROM ${B} WHERE author_ID in (SELECT ID FROM ${A})`,
+        'in exists': `SELECT ID FROM ${B} as b WHERE exists (SELECT 1 FROM ${A} as a WHERE a.ID = b.author_ID)`,
+        'in a column': `SELECT ID, (SELECT max(name) as n FROM ${A} as a WHERE a.ID = b.author_ID) as n FROM ${B} as b`,
+        'in a derived table': `SELECT ID FROM (SELECT ID FROM ${A}) as x`,
+        'in a union arm': `SELECT ID FROM ${B} WHERE author_ID in (SELECT ID FROM ${B} union SELECT ID FROM ${A})`,
+        'in a join inside a subquery': `SELECT ID FROM ${B} WHERE ID in (SELECT b.ID FROM ${B} as b join ${A} as a on a.ID = b.author_ID WHERE a.name like '%Allen%')`,
+        'as the head of a FROM path': `SELECT ID FROM ${B} WHERE ID in (SELECT ID FROM ${A}:books)`
+      }
+      for (const [where, cql] of Object.entries(leaks)) {
+        it(where, () => expectBlocked(cql, bob()))
+      }
+
+      it('but allows them for a user with an unconditional grant', async () => {
+        const data = await expectRows(leaks['in where'], alice())
+        expect(ids(data)).to.deep.equal([201, 207, 251, 252, 271])
+        expect(ids(await expectRows(leaks['in a join inside a subquery'], alice()))).to.deep.equal([
+          251, 252
+        ])
+      })
+
+      it('and still allows subqueries on entities readable without a filter', async () => {
+        const data = await expectRows(
+          `SELECT ID FROM ${B} WHERE ID in (SELECT b.ID FROM ${B} as b join ${B} as c on c.ID = b.ID WHERE c.ID < 210)`,
+          bob()
+        )
+        expect(ids(data)).to.deep.equal([201, 207])
+      })
+    })
+
+    it('as a join source, and rejects outermost joins cleanly', async () => {
+      const cql = `SELECT a.ID FROM ${B} as b join ${A} as a on a.ID = b.author_ID`
+      await expectBlocked(cql, bob())
+      // CAP's service layer can't run an outermost join; it must not surface as a TypeError
+      const { error } = await alice().callTool('query', { cql })
+      expect(error).to.match(/JOIN and UNION are not supported/)
+    })
+
+    it('behind a $-prefixed alias', async () => {
+      for (const cql of [
+        `SELECT ID, ![$b].author.name as n FROM ${B} as ![$b]`,
+        `SELECT ID FROM ${B} as ![$user] WHERE ![$user].ID = 201`
+      ]) {
+        const { content, error } = await bob().callTool('query', { cql })
+        expect(error, `LEAK: ${JSON.stringify(content)}`).to.match(/Alias '\$\w+' is not allowed/)
+      }
+      // Real session variables and ordinary aliases keep working
+      const data = await expectRows(
+        `SELECT b.ID FROM ${B} as b WHERE $user.id is not null and $now is not null and b.ID = 201`,
+        bob()
+      )
+      expect(ids(data)).to.deep.equal([201])
+    })
+
+    describe('in a FROM path', () => {
+      it('as an intermediate entity', async () => {
+        const cql = `SELECT ID FROM ${B}[ID=207]:author.books`
+        await expectBlocked(cql, bob())
+        expect(ids(await expectRows(cql, alice()))).to.deep.equal([207])
+      })
+
+      it('as the head', () => expectBlocked(`SELECT ID FROM ${A}:books`, bob()))
+
+      it('but leaves the final target to the instance filter', async () => {
+        expect(ids(await expectRows(`SELECT ID FROM ${B}:author`, bob()))).to.deep.equal([101])
+      })
+    })
+  })
+
+  describe('limits query complexity', () => {
+    const B = 'CatalogService.Books'
+    const nested = (n) =>
+      Array.from({ length: n }).reduce(
+        (inner) => `SELECT ID FROM ${B} WHERE ID in (${inner})`,
+        `SELECT ID FROM ${B}`
+      )
+
+    it('rejects more than 32 nested queries', async () => {
+      const { error } = await mcpClient().callTool('query', { cql: nested(40) })
+      expect(error).to.match(/too complex/)
+    })
+
+    it('allows moderately nested queries', () => expectRows(nested(10), mcpClient()))
+  })
 })

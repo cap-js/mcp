@@ -428,4 +428,100 @@ describe('validateCqnTargets', () => {
       expect(validateCqnTargets(cqn, ['Books'], 'S')).toEqual({ valid: true })
     })
   })
+
+  describe('nested queries and structure (with definitions)', () => {
+    const definitions = {
+      'S.Books': {
+        elements: { ID: {}, title: {}, author: { target: 'S.Authors', isAssociation: true } }
+      },
+      'S.Authors': { elements: { ID: {}, name: {}, books: { target: 'S.Books' } } }
+    }
+    const opts = (extra) => ({
+      allowedEntities: ['Books', 'Authors'],
+      navigableEntities: ['Books'],
+      serviceName: 'S',
+      definitions,
+      ...extra
+    })
+    const from = { ref: ['S.Books'] }
+    const sub = (entity) => ({ SELECT: { from: { ref: [entity] }, columns: [{ ref: ['ID'] }] } })
+
+    it('checks every arm of a union used as an expression', () => {
+      const where = [
+        { ref: ['ID'] },
+        'in',
+        { SET: { op: 'union', args: [sub('S.Books'), sub('S.Authors')] } }
+      ]
+      expect(validateCqnTargets({ SELECT: { from, where } }, opts())).toMatchObject({
+        valid: false,
+        entity: 'S.Authors',
+        reason: 'source-not-allowed'
+      })
+      const ok = [
+        { ref: ['ID'] },
+        'in',
+        { SET: { op: 'union', args: [sub('S.Books'), sub('S.Books')] } }
+      ]
+      expect(validateCqnTargets({ SELECT: { from, where: ok } }, opts())).toEqual({ valid: true })
+    })
+
+    it('rejects expression shapes it does not know', () => {
+      const where = [{ ref: ['ID'] }, 'in', { UNKNOWN: sub('S.Authors') }]
+      expect(validateCqnTargets({ SELECT: { from, where } }, opts())).toMatchObject({
+        valid: false,
+        reason: 'path-not-resolved'
+      })
+    })
+
+    // Each level used to validate its inner query twice, doubling the work per level
+    it('validates nested derived tables in linear time', () => {
+      let lookups = 0
+      const counted = new Proxy(definitions, {
+        get: (target, key) => (lookups++, target[key])
+      })
+      let query = { SELECT: { from, columns: [{ ref: ['ID'] }] } }
+      for (let i = 0; i < 25; i++) {
+        query = { SELECT: { from: { ...query, as: `x${i}` }, columns: [{ ref: [`x${i}`, 'ID'] }] } }
+      }
+      expect(validateCqnTargets(query, opts({ definitions: counted }))).toEqual({ valid: true })
+      expect(lookups).toBeLessThan(100)
+    })
+
+    it('rejects queries that exceed the structural budget', () => {
+      let query = sub('S.Books')
+      for (let i = 0; i < 40; i++)
+        query = { SELECT: { from, where: [{ ref: ['ID'] }, 'in', query] } }
+      expect(validateCqnTargets(query, opts())).toMatchObject({ reason: 'query-too-complex' })
+      const wide = { SELECT: { from, where: Array(20_000).fill({ val: 1 }) } }
+      expect(validateCqnTargets(wide, opts())).toMatchObject({ reason: 'query-too-complex' })
+    })
+
+    it('checks the targets of searchable association paths, recursively', () => {
+      const search = [{ val: 'x' }]
+      const defs = {
+        'S.Books': { '@cds.search.title': true, elements: { title: {} } },
+        'S.Genres': {
+          '@cds.search.book': true,
+          elements: { book: { target: 'S.Books', isAssociation: true } }
+        },
+        'S.Authors': {
+          '@cds.search.genre': true,
+          elements: { genre: { target: 'S.Genres', isAssociation: true } }
+        }
+      }
+      defs['S.Genres'].elements.book._target = defs['S.Books']
+      defs['S.Authors'].elements.genre._target = defs['S.Genres']
+      const check = (navigableEntities) =>
+        validateCqnTargets(
+          { SELECT: { from: { ref: ['S.Authors'] }, search } },
+          opts({ definitions: defs, allowedEntities: ['Authors'], navigableEntities })
+        )
+      expect(check(['Genres', 'Books'])).toEqual({ valid: true })
+      expect(check(['Genres'])).toMatchObject({
+        valid: false,
+        entity: 'genre.book',
+        reason: 'search-not-allowed'
+      })
+    })
+  })
 })

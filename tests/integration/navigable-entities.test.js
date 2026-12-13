@@ -21,7 +21,11 @@ describe('getNavigableEntities', () => {
         '@restrict': [{ grant: 'READ', to: 'authenticated-user', where: 'owner = $user' }],
         elements: {}
       },
-      Ignored: { '@cds.api.ignore': true, elements: {} },
+      Ignored: {
+        '@cds.api.ignore': true,
+        elements: { items: { isComposition: true, target: 'S.Ignored.items' } }
+      },
+      'Ignored.items': { elements: {} },
       'Open.drafts': { elements: {} }
     }
   }
@@ -33,6 +37,11 @@ describe('getNavigableEntities', () => {
 
   it('excludes composition children of such entities', () => {
     expect(getNavigableEntities(srv, user('bob')).has('Filtered.items')).toBe(false)
+  })
+
+  // A path to the child would expose data of the hidden parent
+  it('excludes composition children of @cds.api.ignore entities', () => {
+    expect(getNavigableEntities(srv, user('alice', ['admin'])).has('Ignored.items')).toBe(false)
   })
 
   it('applies a filtered @restrict even when @requires matches', () => {

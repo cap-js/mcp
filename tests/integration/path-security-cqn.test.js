@@ -117,6 +117,38 @@ describe('Association path access control (CQN mode)', () => {
       expect(content.data.map((row) => row.ID)).to.deep.equal([101])
     })
 
+    // InstanceBooks.author has @Common.Text: author.name, which CAP turns into
+    // @cds.search.author.name, so a search on books also matches author names.
+    describe('search', () => {
+      const search = { select: [{ ref: ['ID'] }], search: 'Allen' }
+
+      it('is blocked when a searchable path reaches the entity', async () => {
+        const { content, error } = await books(search)
+        expect(error, `LEAK: ${JSON.stringify(content)}`).to.not.be.null
+        expect(error).to.match(
+          /searchable path 'author.name' reaches an entity that is not accessible/
+        )
+      })
+
+      it('is allowed for a user with an unconditional grant', async () => {
+        const { content, error } = await query(
+          { entity: 'InstanceBooks', ...search },
+          mcpClient('/mcp/auth-test', 'alice:')
+        )
+        expect(error).to.be.null
+        expect(content.data.map((row) => row.ID).sort()).to.deep.equal([251, 252])
+      })
+
+      it('still works on own elements of an instance-filtered target', async () => {
+        const { content, error } = await query(
+          { entity: 'InstanceAuthors', select: [{ ref: ['ID'] }], search: 'Brontë' },
+          bob()
+        )
+        expect(error).to.be.null
+        expect(content.data.map((row) => row.ID)).to.deep.equal([101])
+      })
+    })
+
     it('allows paths for a user with an unconditional grant', async () => {
       const { content, error } = await query(
         { entity: 'InstanceBooks', select: [{ ref: ['ID'] }, authorName] },
