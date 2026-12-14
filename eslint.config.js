@@ -1,6 +1,11 @@
 import cds from '@sap/cds/eslint.config.mjs'
 
 export default [
+  { ignores: ['lib/apps/runtime.js'] },
+  {
+    files: ['lib/apps/runtime-source.mjs', 'tests/browser/*.mjs'],
+    languageOptions: { globals: { window: 'readonly', document: 'readonly' } }
+  },
   ...cds,
   {
     files: ['**/*.js'],

@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>The reading room</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --ink: light-dark(#253c36, #e8ede7);
+        --paper: light-dark(#faf7f0, #202925);
+        --line: light-dark(#dbded1, #46534a);
+        font-family: var(--font-sans, system-ui);
+        color: var(--color-text-primary, var(--ink));
+        background: var(--color-background-primary, var(--paper));
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 28px;
+        max-width: 1000px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 16px;
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: 180px 1fr;
+        gap: 32px;
+        margin: 28px 0;
+      }
+      .cover {
+        aspect-ratio: 2/3;
+        background: #234d46;
+        border-radius: 2px 9px 9px 2px;
+        box-shadow:
+          7px 10px 15px #0002,
+          inset 7px 0 #0003;
+        color: #f2dfaa;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 22px 17px;
+        text-align: center;
+        border: 1px solid #b8a469;
+        font-family: Georgia, serif;
+      }
+      .cover small {
+        font: 9px system-ui;
+        letter-spacing: 0.22em;
+      }
+      .cover svg {
+        width: 100%;
+        height: 95px;
+      }
+      .cover strong {
+        font-size: 21px;
+        font-weight: normal;
+      }
+      .eyebrow {
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: light-dark(#62766d, #a3bcac);
+      }
+      h1 {
+        font:
+          clamp(26px, 5vw, 40px)/1.08 Georgia,
+          serif;
+        margin: 10px 0;
+      }
+      #author {
+        opacity: 0.7;
+      }
+      #description {
+        font-size: 14px;
+        line-height: 1.65;
+        display: -webkit-box;
+        -webkit-line-clamp: 4;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .reader {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 24px;
+        background: light-dark(#fffdf7, #252f29);
+      }
+      .toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 8px 13px;
+        background: transparent;
+        color: inherit;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      button:focus-visible {
+        outline: 3px solid #b59249;
+        outline-offset: 3px;
+      }
+      #pageText {
+        font:
+          18px/1.85 Georgia,
+          serif;
+        white-space: pre-line;
+        min-height: 180px;
+        max-height: 430px;
+        overflow: auto;
+        margin: 22px 0;
+      }
+      #source {
+        font-size: 11px;
+        opacity: 0.65;
+      }
+      footer {
+        margin-top: 22px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      #order {
+        background: #234d46;
+        color: #fff9e8;
+        border: 0;
+        padding: 14px 24px;
+      }
+      #price {
+        font:
+          26px Georgia,
+          serif;
+      }
+      #stock {
+        font-size: 12px;
+        opacity: 0.7;
+        margin-top: 5px;
+      }
+      #status {
+        font-size: 13px;
+        min-height: 20px;
+      }
+      #content[hidden] {
+        display: none;
+      }
+      @media (max-width: 500px) {
+        body {
+          padding: 18px;
+        }
+        .hero {
+          grid-template-columns: 115px 1fr;
+          gap: 18px;
+        }
+        .cover {
+          padding: 14px 10px;
+        }
+        .cover strong {
+          font-size: 16px;
+        }
+        .cover svg {
+          height: 55px;
+        }
+        #description {
+          display: none;
+        }
+        .reader {
+          padding: 16px;
+        }
+        footer {
+          align-items: stretch;
+          flex-direction: column;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header><span>The reading room</span><span>Bookshop · Preview edition</span></header>
+    <p id="status" role="status">Opening your book…</p>
+    <main id="content" hidden>
+      <section class="hero">
+        <div class="cover" role="img" aria-label="Decorative book cover">
+          <small>THE CLASSIC LIBRARY</small><strong id="coverTitle"></strong
+          ><svg viewBox="0 0 140 90" aria-hidden="true">
+            <circle cx="70" cy="37" r="26" fill="none" stroke="currentColor" opacity=".5" />
+            <path
+              d="M0 80 40 36 76 80M48 80 95 22 140 80M70 65V15M61 29l9 10 10-10"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            /></svg
+          ><small id="coverAuthor"></small>
+        </div>
+        <div>
+          <p class="eyebrow">A few pages. A new world.</p>
+          <h1 id="title"></h1>
+          <p id="author"></p>
+          <p id="description"></p>
+        </div>
+      </section>
+      <section hidden class="reader" aria-label="Book excerpt">
+        <div class="toolbar">
+          <span class="eyebrow">Opening pages</span>
+          <div>
+            <button id="smaller" aria-label="Smaller text">A−</button>
+            <button id="larger" aria-label="Larger text">A+</button>
+          </div>
+        </div>
+        <article id="pageText" tabindex="0"></article>
+        <div class="toolbar">
+          <button id="prev">← Previous</button><span id="pageNumber" aria-live="polite"></span
+          ><button id="next">Next →</button>
+        </div>
+        <p id="source"></p>
+      </section>
+      <footer>
+        <div>
+          <div id="price"></div>
+          <div id="stock"></div>
+        </div>
+        <button id="order">Order one copy</button>
+      </footer>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id)
+      let book,
+        page = 0,
+        font = 18,
+        ordering = false,
+        ordered = false
+      function renderPage() {
+        $('pageText').textContent =
+          book.pages[page] ||
+          'An excerpt is not available for this title. You can still order a copy from the catalog.'
+        $('pageNumber').textContent = book.pages.length
+          ? page + 1 + ' / ' + book.pages.length
+          : 'No excerpt'
+        $('prev').disabled = page === 0
+        $('next').disabled = page >= book.pages.length - 1
+      }
+      function renderOrder() {
+        $('stock').textContent =
+          book.stock > 0 ? book.stock + ' copies available' : 'Currently out of stock'
+        $('order').disabled = ordering || ordered || book.stock < 1
+        $('order').textContent = ordering
+          ? 'Ordering…'
+          : ordered
+            ? '✓ One copy ordered'
+            : 'Order one copy'
+      }
+      $('prev').onclick = () => {
+        page--
+        renderPage()
+      }
+      $('next').onclick = () => {
+        page++
+        renderPage()
+      }
+      $('smaller').onclick = () => {
+        font = Math.max(14, font - 2)
+        $('pageText').style.fontSize = font + 'px'
+      }
+      $('larger').onclick = () => {
+        font = Math.min(28, font + 2)
+        $('pageText').style.fontSize = font + 'px'
+      }
+      $('order').onclick = async () => {
+        if (ordering || ordered || book.stock < 1) return
+        ordering = true
+        renderOrder()
+        $('status').textContent = ''
+        try {
+          await capMcp.callAction('submitOrder', { book: book.ID, quantity: 1 })
+          ordered = true
+          book.stock--
+          $('status').textContent = 'Your order for one copy is confirmed.'
+        } catch (error) {
+          $('status').textContent = error.message
+        } finally {
+          ordering = false
+          renderOrder()
+        }
+      }
+      capMcp.onresult((result) => {
+        if (result.isError) {
+          $('status').textContent =
+            result.content
+              ?.filter((c) => c.type === 'text')
+              .map((c) => c.text)
+              .join('\n') || 'Unable to open book'
+          return
+        }
+        const next = result.structuredContent?.result
+        if (!next || !Array.isArray(next.pages)) return
+        book = next
+        page = 0
+        ordered = false
+        $('content').hidden = false
+        $('status').textContent = ''
+        for (const field of ['title', 'author', 'description']) $(field).textContent = book[field]
+        $('coverTitle').textContent = book.title
+        $('coverAuthor').textContent = book.author
+        $('price').textContent = new Intl.NumberFormat(undefined, {
+          style: 'currency',
+          currency: book.currency || 'USD'
+        }).format(book.price)
+        $('source').textContent = book.source
+          ? 'Public-domain excerpt · ' + book.source + ' · Pagination adapted for this preview.'
+          : ''
+        renderPage()
+        renderOrder()
+      })
+    </script>
+  </body>
+</html>

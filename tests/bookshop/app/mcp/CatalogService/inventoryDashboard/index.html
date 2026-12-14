@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Stock studio</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --line: #8194ae33;
+        --muted: light-dark(#5c6b80, #a4b3c8);
+        --panel: light-dark(#f2f5fa, #1f2d41);
+        font-family: var(--font-sans, system-ui);
+        color: var(--color-text-primary, light-dark(#152d4b, #e5efff));
+        background: var(--color-background-primary, light-dark(#fcfdff, #142033));
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 26px;
+        max-width: 1100px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        align-items: center;
+      }
+      .eyebrow {
+        color: var(--muted);
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      h1 {
+        font-size: 32px;
+        letter-spacing: -0.04em;
+        margin: 8px 0;
+      }
+      p {
+        color: var(--muted);
+        line-height: 1.5;
+        font-size: 13px;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        background: transparent;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #6f92ff;
+        outline-offset: 2px;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin: 24px 0;
+      }
+      .metric {
+        border: 1px solid var(--line);
+        padding: 18px;
+        border-radius: 14px;
+        background: var(--panel);
+      }
+      .metric strong {
+        display: block;
+        font-size: 32px;
+        margin: 7px 0;
+      }
+      .metric span {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr);
+        gap: 22px;
+      }
+      .panel {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 20px;
+      }
+      h2 {
+        font-size: 17px;
+        margin: 0 0 14px;
+      }
+      .controls {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 20px;
+      }
+      .controls input {
+        min-width: 0;
+        width: 100%;
+      }
+      .book {
+        padding: 15px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .label {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        font-size: 13px;
+      }
+      .label span {
+        white-space: nowrap;
+        color: var(--muted);
+      }
+      .track {
+        height: 8px;
+        background: var(--panel);
+        border-radius: 6px;
+        margin-top: 10px;
+        overflow: hidden;
+      }
+      .bar {
+        height: 100%;
+        background: #7294e7;
+        border-radius: 6px;
+      }
+      .bar.low {
+        background: #de9450;
+      }
+      aside {
+        background: var(--panel);
+      }
+      #target {
+        padding: 0;
+        width: 100%;
+        accent-color: #638beb;
+      }
+      #targetValue {
+        float: right;
+        font-weight: 700;
+      }
+      .plan-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        font-size: 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .total {
+        font-size: 24px;
+        line-height: 1.5;
+        margin: 18px 0;
+      }
+      #status {
+        min-height: 20px;
+      }
+      #refresh {
+        white-space: nowrap;
+      }
+      #content[hidden] {
+        display: none;
+      }
+      @media (max-width: 650px) {
+        body {
+          padding: 18px;
+        }
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .metrics {
+          gap: 6px;
+        }
+        .metric {
+          padding: 12px;
+        }
+        .metric strong {
+          font-size: 25px;
+        }
+        header {
+          align-items: flex-start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <span class="eyebrow">Bookshop / Operations</span>
+        <h1>Stock studio</h1>
+        <p>A live shelf overview. A smarter next order.</p>
+      </div>
+      <button id="refresh" disabled>↻ Refresh</button>
+    </header>
+    <p id="status" role="status">Loading the shelves…</p>
+    <main id="content" hidden>
+      <section class="metrics" aria-label="Inventory overview">
+        <div class="metric">
+          <span>Titles on the shelf</span><strong id="titles">0</strong
+          ><span>Across the catalog</span>
+        </div>
+        <div class="metric">
+          <span>Copies in stock</span><strong id="copies">0</strong><span>Ready for readers</span>
+        </div>
+        <div class="metric">
+          <span>Below your target</span><strong id="low">0</strong
+          ><span>Replenishment candidates</span>
+        </div>
+      </section>
+      <div class="layout">
+        <section class="panel">
+          <h2>On the shelves</h2>
+          <div class="controls">
+            <input
+              id="filter"
+              type="search"
+              placeholder="Find a title or author"
+              aria-label="Find a title or author"
+            /><select id="sort" aria-label="Sort books">
+              <option value="stock">Lowest stock</option>
+              <option value="title">Title A–Z</option>
+            </select>
+          </div>
+          <div id="chart"></div>
+          <p>
+            Bars show stock relative to the largest holding. Amber titles are below your target.
+          </p>
+        </section>
+        <aside class="panel">
+          <span class="eyebrow">What-if planning</span>
+          <h2 style="margin-top: 10px">Build a balanced shelf</h2>
+          <p>Set a minimum stock target to estimate how many copies to add.</p>
+          <label for="target">Copies per title <output id="targetValue">30</output></label>
+          <p><input id="target" type="range" min="5" max="100" step="5" value="30" /></p>
+          <div id="plan"></div>
+          <div id="total" class="total"></div>
+          <p id="cost"></p>
+          <p>
+            This is a local planning estimate at catalog retail prices, grouped by currency. It does
+            not place supplier orders or change stock.
+          </p>
+        </aside>
+      </div>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id)
+      let books = []
+      function node(tag, text, cls) {
+        const el = document.createElement(tag)
+        el.textContent = text
+        if (cls) el.className = cls
+        return el
+      }
+      function render() {
+        const target = Number($('target').value)
+        $('targetValue').value = target
+        $('titles').textContent = books.length
+        $('copies').textContent = books.reduce((n, b) => n + b.stock, 0).toLocaleString()
+        $('low').textContent = books.filter((b) => b.stock < target).length
+        const term = $('filter').value.toLocaleLowerCase()
+        const visible = books
+          .filter((b) => (b.title + ' ' + b.author).toLocaleLowerCase().includes(term))
+          .sort((a, b) =>
+            $('sort').value === 'stock' ? a.stock - b.stock : a.title.localeCompare(b.title)
+          )
+        $('chart').replaceChildren()
+        const max = Math.max(1, ...books.map((b) => b.stock))
+        for (const b of visible) {
+          const row = node('div', '', 'book'),
+            label = node('div', '', 'label'),
+            track = node('div', '', 'track'),
+            bar = node('div', '', 'bar' + (b.stock < target ? ' low' : ''))
+          label.append(node('strong', b.title), node('span', b.stock + ' copies'))
+          bar.style.width = (100 * b.stock) / max + '%'
+          track.append(bar)
+          row.append(label, track)
+          $('chart').append(row)
+        }
+        if (!visible.length) $('chart').append(node('p', 'No matching titles.'))
+        $('plan').replaceChildren()
+        let copies = 0
+        const costs = {}
+        for (const b of books.filter((b) => b.stock < target)) {
+          const add = target - b.stock
+          copies += add
+          costs[b.currency] = (costs[b.currency] || 0) + add * Number(b.price)
+          const row = node('div', '', 'plan-row')
+          row.append(node('span', b.title), node('strong', '+' + add))
+          $('plan').append(row)
+        }
+        $('total').textContent = copies
+          ? '+' + copies + ' copies to target'
+          : 'Your shelf is balanced'
+        $('cost').textContent = Object.entries(costs)
+          .map(([currency, value]) =>
+            new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(value)
+          )
+          .join(' + ')
+      }
+      function accept(data) {
+        books = data.map((b) => ({ ...b, stock: Number(b.stock) || 0 }))
+        $('content').hidden = false
+        $('refresh').disabled = false
+        $('status').textContent = ''
+        render()
+      }
+      $('target').oninput = render
+      $('filter').oninput = render
+      $('sort').onchange = render
+      $('refresh').onclick = async () => {
+        $('refresh').disabled = true
+        $('status').textContent = 'Refreshing stock…'
+        try {
+          accept(await capMcp.callAction('inventoryDashboard'))
+        } catch (error) {
+          $('status').textContent = error.message
+        } finally {
+          $('refresh').disabled = false
+        }
+      }
+      capMcp.onresult((result) => {
+        if (result.isError) {
+          $('status').textContent =
+            result.content
+              ?.filter((c) => c.type === 'text')
+              .map((c) => c.text)
+              .join('\n') || 'Unable to load inventory'
+          return
+        }
+        if (Array.isArray(result.structuredContent?.result)) accept(result.structuredContent.result)
+      })
+    </script>
+  </body>
+</html>
