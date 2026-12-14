@@ -1,0 +1,42 @@
+{
+  "name": "cross-service-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Two services sharing one database model, used by query validation tests.",
+  "dependencies": {
+    "@cap-js/mcp": "*",
+    "@sap/cds": "*"
+  },
+  "devDependencies": {
+    "@cap-js/sqlite": "*"
+  },
+  "cds": {
+    "requires": {
+      "db": {
+        "kind": "sqlite",
+        "credentials": {
+          "url": ":memory:"
+        }
+      },
+      "auth": {
+        "kind": "mocked",
+        "users": {
+          "reader": {
+            "roles": [
+              "Reader"
+            ]
+          },
+          "admin": {
+            "roles": [
+              "Admin",
+              "Reader"
+            ]
+          }
+        }
+      }
+    },
+    "sqlite": {
+      "driver": "better-sqlite3"
+    }
+  }
+}

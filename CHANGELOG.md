@@ -4,6 +4,18 @@
 - The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - This project adheres to [Semantic Versioning](https://semver.org/).
 
+## Version 1.5.1 - tbd
+
+### Changed
+
+- The `query` tool validates queries with the same rules as the built-in MCP adapter of `@sap/cds`, in both CQL and CQN format:
+  - Subqueries, joins and unions are refused.
+  - Queries must target a single entity of the service. References must resolve within the service. Associations to entities the service doesn't expose can only be used for their foreign keys.
+  - `LIMIT` and `OFFSET` must be literal numbers.
+  - Aliases starting with `$` are refused. Only the pseudo variables `$user` (and `$user.id`), `$locale`, `$now`, `$at` and `$search` can be used.
+  - The function allowlist matches the built-in MCP adapter. Added: `weeks_between`. Removed: `abs`, `average`, `case`, `cast`, `ceiling`, `coalesce`, `countdistinct`, `current_date`, `current_time`, `current_timestamp`, `current_utcdate`, `current_utctime`, `current_utctimestamp`, `fractionalseconds`, `lower`, `matchespattern`, `maxdatetime`, `mindatetime`, `mod`, `nano100_between`, `now`, `nullif`, `power`, `seconds_between`, `sqrt`, `totaloffsetminutes`, `totalseconds`, `upper`. Use `tolower`, `toupper`, `ceil` and `$now` instead of `lower`, `upper`, `ceiling` and `now`. `CASE ... END` and `CAST(... AS ...)` expressions remain supported.
+- Expanding or inlining an association still requires read access to its target entity.
+
 ## Version 1.5.0 - tbd
 
 ### Changed

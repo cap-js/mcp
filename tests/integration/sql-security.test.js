@@ -136,18 +136,18 @@ describe('SQL Format Security', () => {
       expect(error).to.be.null
     })
 
-    it('allows LOWER string function', async () => {
+    it('allows TOLOWER string function', async () => {
       const { callTool } = mcpClient()
       const { error } = await callTool('query', {
-        cql: 'SELECT LOWER(title) as t FROM CatalogService.Books LIMIT 3'
+        cql: 'SELECT TOLOWER(title) as t FROM CatalogService.Books LIMIT 3'
       })
       expect(error).to.be.null
     })
 
-    it('allows UPPER string function', async () => {
+    it('allows TOUPPER string function', async () => {
       const { callTool } = mcpClient()
       const { error } = await callTool('query', {
-        cql: 'SELECT UPPER(title) as t FROM CatalogService.Books LIMIT 3'
+        cql: 'SELECT TOUPPER(title) as t FROM CatalogService.Books LIMIT 3'
       })
       expect(error).to.be.null
     })
@@ -249,7 +249,7 @@ describe('SQL Format Security', () => {
       const { error } = await callTool('query', {
         cql: 'SELECT ID, (SELECT name FROM AdminService.Authors LIMIT 1) as leaked FROM CatalogService.Books'
       })
-      expect(error).to.not.be.null
+      expect(error).to.include('Subqueries are not supported')
     })
   })
 

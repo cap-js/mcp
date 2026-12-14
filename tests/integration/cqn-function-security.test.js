@@ -48,11 +48,11 @@ describe('CQN function allowlist (unified with SQL mode)', () => {
     expect(error).to.be.null
   })
 
-  it('allows LOWER in select', async () => {
+  it('allows TOLOWER in select', async () => {
     const { callTool } = mcpClient()
     const { error } = await callTool('query', {
       entity: 'Books',
-      select: [{ ref: ['ID'] }, { func: 'lower', args: [{ ref: ['title'] }], as: 't' }],
+      select: [{ ref: ['ID'] }, { func: 'tolower', args: [{ ref: ['title'] }], as: 't' }],
       limit: 3
     })
     expect(error).to.be.null
