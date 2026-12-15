@@ -136,18 +136,18 @@ describe('SQL Format Security', () => {
       expect(error).to.be.null
     })
 
-    it('allows TOLOWER string function', async () => {
+    it('allows LOWER string function', async () => {
       const { callTool } = mcpClient()
       const { error } = await callTool('query', {
-        cql: 'SELECT TOLOWER(title) as t FROM CatalogService.Books LIMIT 3'
+        cql: 'SELECT LOWER(title) as t FROM CatalogService.Books LIMIT 3'
       })
       expect(error).to.be.null
     })
 
-    it('allows TOUPPER string function', async () => {
+    it('allows UPPER string function', async () => {
       const { callTool } = mcpClient()
       const { error } = await callTool('query', {
-        cql: 'SELECT TOUPPER(title) as t FROM CatalogService.Books LIMIT 3'
+        cql: 'SELECT UPPER(title) as t FROM CatalogService.Books LIMIT 3'
       })
       expect(error).to.be.null
     })

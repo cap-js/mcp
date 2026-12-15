@@ -172,8 +172,15 @@ describe('Query validation — CQL format', () => {
       expectRefused(await cql('SELECT from Notes { ID, category { name } }'), /inaccessible/)
     })
 
-    it('refuses inlining an exposed target the user cannot read', async () => {
-      expectRefused(await cql('SELECT from Notes { ID, category.{ name } }'), /inaccessible/)
+    // Inline is equivalent to a path, and paths into restricted targets are readable
+    // like over OData; only expand is guarded, as additional hardening.
+    it('allows inlining an exposed target the user cannot read, like a path', async () => {
+      const { content, error } = await cql(
+        'SELECT from Notes { ID, category.{ name } } WHERE ID = 1'
+      )
+      expect(error).to.be.null
+      expect(content.data).to.have.length(1)
+      expect(Object.keys(content.data[0]).sort()).to.deep.equal(['ID', 'category_name'])
     })
 
     it('allows the foreign key of an unexposed association', async () => {
@@ -267,6 +274,7 @@ describe('Query validation — CQL format', () => {
       })
     }
 
+    // Value functions beyond the built-in adapter's list stay allowed for compatibility.
     for (const fn of [
       'coalesce(title, title)',
       'lower(title)',
@@ -275,10 +283,15 @@ describe('Query validation — CQL format', () => {
       'ceiling(ID)',
       'current_date'
     ]) {
-      it(`refuses removed function ${fn}`, async () => {
-        expectRefused(await cql(`SELECT ${fn} as x FROM Notes`), /not allowed/)
+      it(`allows ${fn}`, async () => {
+        const { error } = await cql(`SELECT ${fn} as x FROM Notes`)
+        expect(error).to.be.null
       })
     }
+
+    it('refuses functions not in the allowlist', async () => {
+      expectRefused(await cql('SELECT random() as x FROM Notes'), /not allowed/)
+    })
 
     it('allows $user.id and $now', async () => {
       const { error } = await cql('SELECT ID, $user.id as u, $now as n FROM Notes')
@@ -355,9 +368,7 @@ describe('Query validation — CQN format', () => {
     expect(error).to.be.null
   })
 
-  it('refuses a removed function', async () => {
-    expectRefused(
-      await query({ entity: 'Notes', select: [{ func: 'coalesce', args: [{ ref: ['title'] }] }] })
-    )
+  it('refuses a function not in the allowlist', async () => {
+    expectRefused(await query({ entity: 'Notes', select: [{ func: 'random', args: [] }] }))
   })
 })

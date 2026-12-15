@@ -1269,15 +1269,18 @@ describe('query', () => {
       expect(content.data[0].floorPrice).to.equal(12)
     })
 
-    it('uses ceil in select', async () => {
+    it('uses ceiling in select', async () => {
       const { callTool } = mcpClient()
       const { content, error } = await callTool('query', {
         entity: 'Books',
-        select: [{ ref: ['price'] }, { func: 'ceil', args: [{ ref: ['price'] }], as: 'ceilPrice' }],
+        select: [
+          { ref: ['price'] },
+          { func: 'ceiling', args: [{ ref: ['price'] }], as: 'ceilPrice' }
+        ],
         where: [{ ref: ['ID'] }, '=', { val: 207 }]
       })
       expect(error).to.be.null
-      // price is 12.34 so ceil should be 13
+      // price is 12.34 so ceiling should be 13
       expect(content.data[0].ceilPrice).to.equal(13)
     })
 

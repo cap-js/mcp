@@ -431,13 +431,16 @@ describe('validateCqnTargets', () => {
       })
     })
 
-    it('rejects expand and inline into an exposed, restricted target', () => {
-      for (const q of [
-        'SELECT from Notes { category { name } }',
-        'SELECT from Notes { category.{ name } }'
-      ]) {
-        expect(check(q)).toEqual({ valid: false, entity: 'category', reason: 'expand-not-allowed' })
-      }
+    it('rejects expand into an exposed, restricted target', () => {
+      expect(check('SELECT from Notes { category { name } }')).toEqual({
+        valid: false,
+        entity: 'category',
+        reason: 'expand-not-allowed'
+      })
+    })
+
+    it('allows inline into an exposed, restricted target, like a path', () => {
+      expect(check('SELECT from Notes { category.{ name } }')).toEqual({ valid: true })
     })
 
     it('allows only foreign keys of an unexposed association', () => {

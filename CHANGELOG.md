@@ -13,8 +13,8 @@
   - Queries must target a single entity of the service. References must resolve within the service. Associations to entities the service doesn't expose can only be used for their foreign keys.
   - `LIMIT` and `OFFSET` must be literal numbers.
   - Aliases starting with `$` are refused. Only the pseudo variables `$user` (and `$user.id`), `$locale`, `$now`, `$at` and `$search` can be used.
-  - The function allowlist matches the built-in MCP adapter. Added: `weeks_between`. Removed: `abs`, `average`, `case`, `cast`, `ceiling`, `coalesce`, `countdistinct`, `current_date`, `current_time`, `current_timestamp`, `current_utcdate`, `current_utctime`, `current_utctimestamp`, `fractionalseconds`, `lower`, `matchespattern`, `maxdatetime`, `mindatetime`, `mod`, `nano100_between`, `now`, `nullif`, `power`, `seconds_between`, `sqrt`, `totaloffsetminutes`, `totalseconds`, `upper`. Use `tolower`, `toupper`, `ceil` and `$now` instead of `lower`, `upper`, `ceiling` and `now`. `CASE ... END` and `CAST(... AS ...)` expressions remain supported.
-- Expanding or inlining an association still requires read access to its target entity.
+  - `weeks_between` is added to the function allowlist.
+- Expanding an association requires read access to its target entity. Paths and inline projections (`author.name`, `author.{ name }`) are not restricted, consistent with OData.
 
 ## Version 1.5.0 - tbd
 
