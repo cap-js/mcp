@@ -7,7 +7,7 @@
     "start": "cds-serve"
   },
   "dependencies": {
-    "@cap-js/hana": ">=2",
+    "@cap-js/hana": "^3.2.0",
     "@cap-js/mcp": "file:../../",
     "@sap/cds": ">=9",
     "@sap/hana-client": "^2.29.23",
