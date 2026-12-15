@@ -170,7 +170,7 @@ describe('SQL Format Mode (cds.env.mcp.format = "cql")', () => {
       const { error } = await callTool('query', {
         cql: 'SELECT b.ID, b.title FROM NoServiceLimitService.NormalBooks b INNER JOIN NoServiceLimitService.Genres g ON b.genre_ID = g.ID'
       })
-      expect(error).to.include('Joins and unions are not supported')
+      expect(error).to.include('Joins are not supported')
     })
 
     it('supports OFFSET without false alias detection', async () => {
@@ -205,7 +205,7 @@ describe('SQL Format Mode (cds.env.mcp.format = "cql")', () => {
         cql: 'SELECT b.ID FROM CatalogService.Books as b INNER JOIN AdminService.Authors as a ON b.authorID = a.ID'
       })
       expect(error).to.not.be.null
-      expect(error).to.include('Joins and unions are not supported')
+      expect(error).to.include('Joins are not supported')
     })
 
     it('rejects subselect referencing another service entity', async () => {
@@ -232,7 +232,7 @@ describe('SQL Format Mode (cds.env.mcp.format = "cql")', () => {
         cql: 'SELECT ID FROM (SELECT ID FROM CatalogService.Books UNION ALL SELECT ID FROM AdminService.Authors)'
       })
       expect(error).to.not.be.null
-      expect(error).to.include('Joins and unions are not supported')
+      expect(error).to.include('Unions are not supported')
     })
 
     it('rejects JOIN within same service', async () => {
@@ -240,7 +240,7 @@ describe('SQL Format Mode (cds.env.mcp.format = "cql")', () => {
       const { error } = await callTool('query', {
         cql: 'SELECT b.ID, b.title FROM NoServiceLimitService.NormalBooks as b INNER JOIN NoServiceLimitService.Genres as g ON b.genre_ID = g.ID'
       })
-      expect(error).to.include('Joins and unions are not supported')
+      expect(error).to.include('Joins are not supported')
     })
   })
 

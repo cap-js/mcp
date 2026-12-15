@@ -4,11 +4,8 @@ const { validateCqnTargets } = require('../../lib/utils/validate-targets')
 const ALLOWED = ['Books', 'Genres', 'Authors']
 const SERVICE = 'CatalogService'
 const SUBQUERY = { valid: false, reason: 'unsupported', message: 'Subqueries are not supported.' }
-const JOIN_OR_UNION = {
-  valid: false,
-  reason: 'unsupported',
-  message: 'Joins and unions are not supported.'
-}
+const JOIN = { valid: false, reason: 'unsupported', message: 'Joins are not supported.' }
+const UNION = { valid: false, reason: 'unsupported', message: 'Unions are not supported.' }
 
 describe('validateCqnTargets', () => {
   describe('FROM — simple ref', () => {
@@ -57,7 +54,7 @@ describe('validateCqnTargets', () => {
           }
         }
       }
-      expect(validateCqnTargets(cqn, ALLOWED, SERVICE)).toMatchObject(JOIN_OR_UNION)
+      expect(validateCqnTargets(cqn, ALLOWED, SERVICE)).toMatchObject(JOIN)
     })
 
     it('rejects JOIN when one entity is from another service', () => {
@@ -74,7 +71,7 @@ describe('validateCqnTargets', () => {
         }
       }
       const result = validateCqnTargets(cqn, ALLOWED, SERVICE)
-      expect(result).toMatchObject(JOIN_OR_UNION)
+      expect(result).toMatchObject(JOIN)
     })
 
     it('rejects LEFT JOIN with external entity', () => {
@@ -91,7 +88,7 @@ describe('validateCqnTargets', () => {
         }
       }
       const result = validateCqnTargets(cqn, ALLOWED, SERVICE)
-      expect(result).toMatchObject(JOIN_OR_UNION)
+      expect(result).toMatchObject(JOIN)
     })
   })
 
@@ -111,7 +108,7 @@ describe('validateCqnTargets', () => {
           }
         }
       }
-      expect(validateCqnTargets(cqn, ALLOWED, SERVICE)).toMatchObject(JOIN_OR_UNION)
+      expect(validateCqnTargets(cqn, ALLOWED, SERVICE)).toMatchObject(UNION)
     })
 
     it('rejects UNION with external entity', () => {
@@ -130,7 +127,7 @@ describe('validateCqnTargets', () => {
         }
       }
       const result = validateCqnTargets(cqn, ALLOWED, SERVICE)
-      expect(result).toMatchObject(JOIN_OR_UNION)
+      expect(result).toMatchObject(UNION)
     })
   })
 

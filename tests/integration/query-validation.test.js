@@ -120,14 +120,14 @@ describe('Query validation — CQL format', () => {
         await cql(
           'SELECT n.title FROM ReaderService.Notes as n INNER JOIN AdminService.Secrets as s ON n.ID = s.ID'
         ),
-        /Joins and unions are not supported/
+        /Joins are not supported/
       )
     })
 
     it('refuses a UNION', async () => {
       expectRefused(
         await cql('SELECT title FROM Notes UNION SELECT secret FROM AdminService.Secrets'),
-        /Joins and unions are not supported|Only SELECT/
+        /Unions are not supported/
       )
     })
 
@@ -136,7 +136,7 @@ describe('Query validation — CQL format', () => {
         await cql(
           'SELECT title FROM (SELECT title FROM Notes UNION ALL SELECT secret FROM AdminService.Secrets)'
         ),
-        /Joins and unions are not supported|Subqueries are not supported/
+        /Unions are not supported|Subqueries are not supported/
       )
     })
   })
