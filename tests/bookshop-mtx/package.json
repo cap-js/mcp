@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "@cap-js/sqlite": ">=2",
-    "better-sqlite3": ">=12"
+    "better-sqlite3": "^13.2.0"
   },
   "cds": {
     "mcp": {
