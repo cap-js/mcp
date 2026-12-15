@@ -4,17 +4,22 @@
 - The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - This project adheres to [Semantic Versioning](https://semver.org/).
 
-## Version 1.5.1 - tbd
+## Version 1.6.0 - tbd
 
 ### Changed
 
-- The `query` tool validates queries with the same rules as the built-in MCP adapter of `@sap/cds`, in both CQL and CQN format:
-  - Subqueries, joins and unions are refused.
-  - Queries must target a single entity of the service. References must resolve within the service. Associations to entities the service doesn't expose can only be used for their foreign keys.
-  - `LIMIT` and `OFFSET` must be literal numbers.
-  - Aliases starting with `$` are refused. Only the pseudo variables `$user` (and `$user.id`), `$locale`, `$now`, `$at` and `$search` can be used.
-  - `weeks_between` is added to the function allowlist.
+- The `query` tool validates queries with the rules of the built-in MCP adapter of `@sap/cds` 10.3, in both CQL and CQN format:
+  - Subqueries are refused. Use path expressions (`author.name`) or `exists` with an infix filter instead.
+  - Joins and unions are refused. They never ran through application services anyway.
+  - Queries must target a single entity of the service, also with an infix filter or a path. References must resolve within the service; unresolvable references are refused upfront instead of failing in the database.
+  - Associations to entities the service doesn't expose can only be used for their foreign keys, including in inline projections, infix filters and wildcards.
+  - Column aliases can be used in `ORDER BY`, `GROUP BY` and `HAVING` as single names, also implicit ones like `count` for `count(*)` and `author_name` for `author.name`. Paths always start with an element.
+  - `LIMIT` and `OFFSET` must be non-negative integer literals.
+  - Aliases starting with `$` are refused. Only the pseudo variables `$user.id`, `$locale`, `$now`, `$at` and `$search` can be used; `$user.locale`, `$user.roles` and `$user.attr` are refused.
+  - Mixins, unknown expression tokens, malformed parameters and cast types other than built-in types are refused, and expressions can be nested at most 64 levels deep.
+  - Function names are normalized to lowercase, so `ToLower` and `countDistinct` work. `weeks_between` is added to the function allowlist.
 - Expanding an association requires read access to its target entity. Paths and inline projections (`author.name`, `author.{ name }`) are not restricted, consistent with OData.
+- An entity with both `@requires` and `@restrict` is only accessible if both grant read access.
 
 ## Version 1.5.0 - tbd
 

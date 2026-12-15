@@ -3,38 +3,71 @@ const { validateCqnTargets } = require('../../lib/utils/validate-targets')
 
 const ALLOWED = ['Books', 'Genres', 'Authors']
 const SERVICE = 'CatalogService'
-const SUBQUERY = { valid: false, reason: 'unsupported', message: 'Subqueries are not supported.' }
-const JOIN = { valid: false, reason: 'unsupported', message: 'Joins are not supported.' }
-const UNION = { valid: false, reason: 'unsupported', message: 'Unions are not supported.' }
+const SUBQUERY = {
+  valid: false,
+  reason: 'unsupported',
+  message: expect.stringMatching(/^Subqueries are not supported\./)
+}
+const JOIN = {
+  valid: false,
+  reason: 'unsupported',
+  message: expect.stringMatching(/^Joins are not supported\./)
+}
+const UNION = {
+  valid: false,
+  reason: 'unsupported',
+  message: expect.stringMatching(/^Unions are not supported\./)
+}
 
 describe('validateCqnTargets', () => {
+  let bookshop
+  beforeAll(async () => {
+    const csn = await cds.load(__dirname + '/../bookshop/srv')
+    bookshop = cds.linked(cds.compile.for.nodejs(csn)).definitions
+  })
+  const run = (cqn) =>
+    validateCqnTargets(cqn, {
+      allowedEntities: ALLOWED,
+      serviceName: SERVICE,
+      definitions: bookshop
+    })
+
+  it('refuses every query without a model', () => {
+    const cqn = { SELECT: { from: { ref: ['Books'] } } }
+    expect(validateCqnTargets(cqn, { allowedEntities: ALLOWED, serviceName: SERVICE })).toEqual({
+      valid: false,
+      reason: 'unsupported',
+      message: 'Query validation requires the service model.'
+    })
+  })
+
   describe('FROM — simple ref', () => {
     it('allows entity in service (local name)', () => {
       const cqn = { SELECT: { from: { ref: ['Books'] } } }
-      expect(validateCqnTargets(cqn, ALLOWED, SERVICE)).toEqual({ valid: true })
+      expect(run(cqn)).toEqual({ valid: true })
     })
 
     it('allows entity in service (qualified name)', () => {
       const cqn = { SELECT: { from: { ref: ['CatalogService.Books'] } } }
-      expect(validateCqnTargets(cqn, ALLOWED, SERVICE)).toEqual({ valid: true })
+      expect(run(cqn)).toEqual({ valid: true })
     })
 
     it('rejects entity from another service', () => {
       const cqn = { SELECT: { from: { ref: ['AdminService.Users'] } } }
-      const result = validateCqnTargets(cqn, ALLOWED, SERVICE)
+      const result = run(cqn)
       expect(result.valid).toBe(false)
       expect(result.entity).toBe('AdminService.Users')
     })
 
     it('rejects entity from another service with an infix filter', () => {
       const cqn = { SELECT: { from: { ref: [{ id: 'AdminService.Users', where: [{ val: 1 }] }] } } }
-      const result = validateCqnTargets(cqn, ALLOWED, SERVICE)
+      const result = run(cqn)
       expect(result).toEqual({ valid: false, entity: 'AdminService.Users' })
     })
 
     it('rejects raw DB entity', () => {
       const cqn = { SELECT: { from: { ref: ['sap.capire.bookshop.Authors'] } } }
-      const result = validateCqnTargets(cqn, ALLOWED, SERVICE)
+      const result = run(cqn)
       expect(result.valid).toBe(false)
       expect(result.entity).toBe('sap.capire.bookshop.Authors')
     })
@@ -54,7 +87,7 @@ describe('validateCqnTargets', () => {
           }
         }
       }
-      expect(validateCqnTargets(cqn, ALLOWED, SERVICE)).toMatchObject(JOIN)
+      expect(run(cqn)).toMatchObject(JOIN)
     })
 
     it('rejects JOIN when one entity is from another service', () => {
@@ -70,7 +103,7 @@ describe('validateCqnTargets', () => {
           }
         }
       }
-      const result = validateCqnTargets(cqn, ALLOWED, SERVICE)
+      const result = run(cqn)
       expect(result).toMatchObject(JOIN)
     })
 
@@ -87,7 +120,7 @@ describe('validateCqnTargets', () => {
           }
         }
       }
-      const result = validateCqnTargets(cqn, ALLOWED, SERVICE)
+      const result = run(cqn)
       expect(result).toMatchObject(JOIN)
     })
   })
@@ -108,7 +141,7 @@ describe('validateCqnTargets', () => {
           }
         }
       }
-      expect(validateCqnTargets(cqn, ALLOWED, SERVICE)).toMatchObject(UNION)
+      expect(run(cqn)).toMatchObject(UNION)
     })
 
     it('rejects UNION with external entity', () => {
@@ -126,7 +159,7 @@ describe('validateCqnTargets', () => {
           }
         }
       }
-      const result = validateCqnTargets(cqn, ALLOWED, SERVICE)
+      const result = run(cqn)
       expect(result).toMatchObject(UNION)
     })
   })
@@ -143,7 +176,7 @@ describe('validateCqnTargets', () => {
           ]
         }
       }
-      expect(validateCqnTargets(cqn, ALLOWED, SERVICE)).toMatchObject(SUBQUERY)
+      expect(run(cqn)).toMatchObject(SUBQUERY)
     })
 
     it('rejects subselect from another service', () => {
@@ -151,13 +184,13 @@ describe('validateCqnTargets', () => {
         SELECT: {
           from: { ref: ['CatalogService.Books'] },
           where: [
-            { ref: ['author_ID'] },
+            { ref: ['authorID'] },
             'in',
             { SELECT: { from: { ref: ['AdminService.Authors'] }, columns: [{ ref: ['ID'] }] } }
           ]
         }
       }
-      const result = validateCqnTargets(cqn, ALLOWED, SERVICE)
+      const result = run(cqn)
       expect(result).toMatchObject(SUBQUERY)
     })
 
@@ -181,7 +214,7 @@ describe('validateCqnTargets', () => {
           ]
         }
       }
-      const result = validateCqnTargets(cqn, ALLOWED, SERVICE)
+      const result = run(cqn)
       expect(result).toMatchObject(SUBQUERY)
     })
   })
@@ -197,7 +230,7 @@ describe('validateCqnTargets', () => {
           ]
         }
       }
-      const result = validateCqnTargets(cqn, ALLOWED, SERVICE)
+      const result = run(cqn)
       expect(result).toMatchObject(SUBQUERY)
     })
 
@@ -211,7 +244,7 @@ describe('validateCqnTargets', () => {
           ]
         }
       }
-      expect(validateCqnTargets(cqn, ALLOWED, SERVICE)).toEqual({ valid: true })
+      expect(run(cqn)).toEqual({ valid: true })
     })
 
     it('rejects subselect nested in expand', () => {
@@ -229,7 +262,7 @@ describe('validateCqnTargets', () => {
           ]
         }
       }
-      const result = validateCqnTargets(cqn, ALLOWED, SERVICE)
+      const result = run(cqn)
       expect(result).toMatchObject(SUBQUERY)
     })
 
@@ -250,7 +283,7 @@ describe('validateCqnTargets', () => {
           ]
         }
       }
-      const result = validateCqnTargets(cqn, ALLOWED, SERVICE)
+      const result = run(cqn)
       expect(result).toMatchObject(SUBQUERY)
     })
   })
@@ -267,7 +300,7 @@ describe('validateCqnTargets', () => {
           ]
         }
       }
-      const result = validateCqnTargets(cqn, ALLOWED, SERVICE)
+      const result = run(cqn)
       expect(result).toMatchObject(SUBQUERY)
     })
   })
@@ -288,7 +321,7 @@ describe('validateCqnTargets', () => {
           ]
         }
       }
-      const result = validateCqnTargets(cqn, ALLOWED, SERVICE)
+      const result = run(cqn)
       expect(result).toMatchObject(SUBQUERY)
     })
   })
@@ -309,7 +342,7 @@ describe('validateCqnTargets', () => {
           ]
         }
       }
-      const result = validateCqnTargets(cqn, ALLOWED, SERVICE)
+      const result = run(cqn)
       expect(result).toMatchObject(SUBQUERY)
     })
   })
@@ -418,7 +451,7 @@ describe('validateCqnTargets', () => {
 
     it('rejects non-literal limits', () => {
       expect(check('SELECT ID FROM Notes LIMIT 1+1')).toMatchObject({
-        message: 'LIMIT and OFFSET must be literal numbers.'
+        message: 'LIMIT and OFFSET must be non-negative integer literals.'
       })
     })
 
@@ -471,6 +504,113 @@ describe('validateCqnTargets', () => {
       expect(check('SELECT ID FROM Notes ORDER BY t')).toMatchObject({
         message: expect.stringMatching(/Invalid element/)
       })
+    })
+
+    // CAP resolves the first segment of a path as an element, so a column alias must not
+    // stand in for it: here `owner` would be checked as Categories but read from Owners.
+    it.each([
+      "SELECT from Notes { ID, category as owner } group by ID having owner.name like 'O%'",
+      'SELECT from Notes { ID, category as owner } order by owner.name',
+      "SELECT from Notes as n { ID } group by ID having n.owner.name like 'O%'",
+      'SELECT from Notes as n { ID } order by n.owner.name'
+    ])('rejects a column alias shadowing an unexposed association: %s', (q) => {
+      expect(check(q)).toMatchObject({ message: expect.stringMatching(/only its foreign keys/) })
+    })
+
+    it('rejects alias paths through crafted column properties', () => {
+      const q = notes({
+        columns: [{ ref: ['ID'] }, { val: 1, as: 'owner', elements: { email: {} } }],
+        groupBy: [{ ref: ['ID'] }],
+        having: [{ ref: ['owner', 'email'] }, '=', { val: 'x' }]
+      })
+      expect(check(q)).toMatchObject({ message: expect.stringMatching(/only its foreign keys/) })
+    })
+
+    it('resolves implicit column names in ORDER BY and HAVING', () => {
+      for (const q of [
+        'SELECT category_ID, count(*) FROM Notes GROUP BY category_ID ORDER BY count desc',
+        'SELECT category_ID, count(*) FROM Notes GROUP BY category_ID HAVING count > 1',
+        'SELECT ID, parent.title FROM Notes ORDER BY parent_title'
+      ]) {
+        expect(check(q)).toEqual({ valid: true })
+      }
+    })
+
+    it('rejects negative and non-integer LIMIT and OFFSET', () => {
+      for (const limit of [
+        { rows: { val: -1 } },
+        { rows: { val: 1 }, offset: { val: -1 } },
+        { rows: { val: 1.5 } }
+      ]) {
+        expect(check(notes({ limit }))).toMatchObject({
+          message: 'LIMIT and OFFSET must be non-negative integer literals.'
+        })
+      }
+    })
+
+    it('accepts parameters only as plain references', () => {
+      expect(check('SELECT ID FROM Notes WHERE ID = :id and title = ?')).toEqual({ valid: true })
+      for (const p of [
+        { param: true, xpr: [secrets] },
+        { param: true, list: [{ val: 1 }] },
+        { param: true, func: 'current_user' },
+        { param: true, ref: ['a', 'b'] }
+      ]) {
+        expect(check(notes({ where: [{ ref: ['ID'] }, '=', p] }))).toMatchObject({ valid: false })
+      }
+    })
+
+    it('rejects mixed or misplaced expression kinds', () => {
+      for (const x of [
+        { func: 'toupper', ref: ['owner', 'email'] },
+        { func: 'toupper', list: [{ val: 1 }] },
+        { ref: ['title'], args: [{ val: 1 }] }
+      ]) {
+        expect(check(notes({ columns: [x] }))).toMatchObject({ message: /Malformed/ })
+      }
+    })
+
+    it('rejects infix filters on segments that are not resolved', () => {
+      for (const ref of [
+        [{ id: '$self', where: [{ val: 1 }] }, 'ID'],
+        [{ id: 'n', where: [{ val: 1 }] }, 'ID'],
+        [{ id: '$now', where: [{ val: 1 }] }]
+      ]) {
+        const q = notes({ columns: [{ ref }] })
+        q.SELECT.from.as = 'n'
+        expect(check(q)).toMatchObject({ valid: false })
+      }
+    })
+
+    it('accepts built-in cast types only', () => {
+      expect(check('SELECT cast(ID as String(10)) as s FROM Notes')).toEqual({ valid: true })
+      for (const cast of [
+        { type: 'cds.String) AS c, (SELECT secret FROM repro_Secrets' },
+        { _type: 'cds.String' },
+        { type: 'cds.String', length: '10) --' }
+      ]) {
+        expect(check(notes({ columns: [{ ref: ['ID'], cast }] }))).toMatchObject({ valid: false })
+      }
+    })
+
+    it('accepts known sort and nulls options only', () => {
+      expect(check('SELECT ID FROM Notes ORDER BY ID desc nulls last')).toEqual({ valid: true })
+      for (const o of [{ sort: 'desc; drop' }, { nulls: 'first --' }]) {
+        expect(check(notes({ orderBy: [{ ref: ['ID'], ...o }] }))).toMatchObject({ valid: false })
+      }
+    })
+
+    it('allows trim with a trim specification', () => {
+      expect(check("SELECT trim(both ' ' from title) as t FROM Notes")).toEqual({ valid: true })
+    })
+
+    it('names the cause for non-key access in inline projections and infix filters', () => {
+      for (const q of [
+        'SELECT from Notes { ID, owner.{ name } }',
+        "SELECT ID FROM Notes WHERE exists owner[name = 'x']"
+      ]) {
+        expect(check(q)).toMatchObject({ message: expect.stringMatching(/foreign key/) })
+      }
     })
   })
 })

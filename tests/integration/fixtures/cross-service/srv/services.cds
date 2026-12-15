@@ -10,6 +10,13 @@ service ReaderService {
   @readonly
   @requires: 'Admin'
   entity Categories as projection on repro.Categories;
+
+  // @requires grants the reader, @restrict doesn't: CAP refuses reads, so must the tools.
+  @readonly
+  @requires: 'Reader'
+  @restrict: [{grant: 'READ', to: 'Admin'}]
+  @cds.redirection.target: false
+  entity Restricted as projection on repro.Categories;
 }
 
 @requires: 'Admin'

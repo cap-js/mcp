@@ -56,15 +56,12 @@ describe('Query validation — CQL format', () => {
     it('refuses another service entity with an infix filter', async () => {
       expectRefused(
         await cql('SELECT secret FROM AdminService.Secrets[ID=1]'),
-        /not exposed|cannot be resolved/
+        /cannot be resolved/
       )
     })
 
     it('refuses a db entity with an infix filter', async () => {
-      expectRefused(
-        await cql('SELECT secret FROM repro.Secrets[ID=1]'),
-        /not exposed|cannot be resolved/
-      )
+      expectRefused(await cql('SELECT secret FROM repro.Secrets[ID=1]'), /cannot be resolved/)
     })
 
     it('refuses another service entity without a filter', async () => {
@@ -210,6 +207,21 @@ describe('Query validation — CQL format', () => {
     it('refuses unknown elements', async () => {
       expectRefused(await cql('SELECT nope FROM Notes'), /Invalid element reference/)
     })
+
+    // A column alias must not stand in for the association CAP actually follows.
+    for (const q of [
+      "SELECT from Notes { ID, category as owner } group by ID having owner.name like 'Oli%'",
+      "SELECT from Notes as n { ID } group by ID having n.owner.name like 'Oli%'",
+      'SELECT from Notes as n { ID } order by n.owner.name'
+    ]) {
+      it(`refuses an alias shadowing an unexposed association: ${q}`, async () => {
+        expectRefused(await cql(q), /only its foreign keys/)
+      })
+    }
+
+    it('refuses an entity whose @restrict denies the user despite @requires', async () => {
+      expectRefused(await cql('SELECT ID FROM Restricted'), /cannot be resolved/)
+    })
   })
 
   describe('limit and group by', () => {
@@ -222,8 +234,24 @@ describe('Query validation — CQL format', () => {
     it('refuses an expression as LIMIT', async () => {
       expectRefused(
         await cql('SELECT ID FROM Notes LIMIT 1+1'),
-        /LIMIT and OFFSET must be literal numbers/
+        /LIMIT and OFFSET must be non-negative integer literals/
       )
+    })
+
+    it('refuses a negative LIMIT or OFFSET', async () => {
+      for (const q of ['SELECT ID FROM Notes LIMIT -1', 'SELECT ID FROM Notes LIMIT 1 OFFSET -1']) {
+        expectRefused(await cql(q), /non-negative integer/)
+      }
+    })
+
+    it('allows ORDER BY implicit column names', async () => {
+      const { content, error } = await cql(
+        'SELECT category_ID, count(*) FROM Notes GROUP BY category_ID ORDER BY count desc'
+      )
+      expect(error).to.be.null
+      expect(content.data).to.have.lengthOf(2)
+      const path = await cql('SELECT ID, parent.title FROM Notes ORDER BY parent_title')
+      expect(path.error).to.be.null
     })
 
     it('allows GROUP BY an element and ORDER BY a column alias', async () => {
@@ -299,7 +327,9 @@ describe('Query validation — CQL format', () => {
     })
 
     it('refuses other pseudo variables', async () => {
-      expectRefused(await cql('SELECT $user.tenant as t FROM Notes'), /Invalid pseudo variable/)
+      for (const v of ['$user.tenant', '$user.locale']) {
+        expectRefused(await cql(`SELECT ${v} as t FROM Notes`), /Supported are \$user.id/)
+      }
     })
 
     it('still refuses database pseudo-columns', async () => {
@@ -370,5 +400,27 @@ describe('Query validation — CQN format', () => {
 
   it('refuses a function not in the allowlist', async () => {
     expectRefused(await query({ entity: 'Notes', select: [{ func: 'random', args: [] }] }))
+  })
+
+  it('refuses a column alias shadowing an unexposed association', async () => {
+    expectRefused(
+      await query({
+        entity: 'Notes',
+        select: [{ ref: ['ID'] }, { ref: ['category'], as: 'owner' }],
+        groupBy: ['ID'],
+        having: [{ ref: ['owner', 'name'] }, 'like', { val: 'Oli%' }]
+      }),
+      /only its foreign keys/
+    )
+  })
+
+  it('allows ORDER BY an implicit column name', async () => {
+    const { error } = await query({
+      entity: 'Notes',
+      select: [{ ref: ['category_ID'] }, { func: 'count', args: ['*'] }],
+      groupBy: ['category_ID'],
+      orderBy: [{ ref: ['count'] }]
+    })
+    expect(error).to.be.null
   })
 })
