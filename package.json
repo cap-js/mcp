@@ -43,7 +43,6 @@
   },
   "devDependencies": {
     "@cap-js/cds-test": "^1.0.1",
-    "@modelcontextprotocol/ext-apps": "^2.0.4",
     "@playwright/test": "^1.65.1",
     "esbuild": "^0.28.2",
     "oxfmt": ">=0.70.0"

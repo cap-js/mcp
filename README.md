@@ -96,7 +96,7 @@ The default resource CSP allows no external connections or asset domains. Do not
 secrets in app files: CAP may also serve the app directory as ordinary static content.
 Include the `app/mcp` directory in your deployment artifact.
 
-The plugin injects a bundled official MCP Apps SDK and a small helper before your
+The plugin injects a small MCP Apps runtime before your
 scripts; no CDN or frontend build is required for plain HTML apps:
 
 ```html
@@ -126,12 +126,15 @@ scripts; no CDN or frontend build is required for plain HTML apps:
   action in the same service through the host, handles prefixes and either tool mode,
   throws on tool errors, and returns the action's structured result. Calls retain the
   normal CAP authorization and validation; the host may request user approval.
-- `capMcp.app` exposes the official SDK App instance for advanced interactions.
-  Handlers and initialization are already installed; do not call `connect()` again.
+- `capMcp.app.callServerTool({ name, arguments })` calls a server tool through the host
+  and returns the full MCP tool result. Calls wait for initialization automatically.
+- `capMcp.app.getHostContext()` returns the current host context. The runtime implements
+  the protocol features listed here; it does not expose the full MCP Apps SDK API.
 - `capMcp.config.queryTool` is the prefixed query tool name. Use
   `capMcp.app.callServerTool` to run another query with your configured CQL/CQN arguments.
 
 The runtime handles initialization, host theme/style changes, resizing, and cancellation.
+It supports MCP Apps protocols `2026-01-26` and `2025-11-21`; requests time out after 60 seconds.
 Use `textContent` for values from tools instead of interpolating them into HTML. Tool text
 and structured output remain available to clients without Apps support. Because the
 transport is stateless, metadata is consistently advertised rather than depending on
@@ -161,6 +164,6 @@ Sources are under `tests/bookshop/app/mcp/CatalogService/`; sample service defin
 are in `tests/bookshop/srv/mcp-apps.cds`. These examples also work with
 `cds.mcp.per_action_tool: true`.
 
-For contributors: `npm run build:apps` regenerates the committed browser SDK bundle
+For contributors: `npm run build:apps` regenerates the committed browser runtime
 from `lib/apps/runtime-source.mjs`. Run `npx playwright install --with-deps chromium` once, then
 `npm run test:apps-browser` to exercise the apps in a browser with a protocol host harness.

@@ -89,7 +89,7 @@ try {
       const { contents } = await rpc('resources/read', { uri: tool._meta.ui.resourceUri })
       await page.goto('about:blank')
       await page.evaluate(
-        ({ html, result, args }) => {
+        ({ html, result, args, protocolVersion }) => {
           document.body.style.margin = '0'
           const frame = document.createElement('iframe')
           frame.style.cssText = 'width:100%;height:980px;border:0'
@@ -102,7 +102,7 @@ try {
               send({
                 id: message.id,
                 result: {
-                  protocolVersion: '2026-01-26',
+                  protocolVersion,
                   hostInfo: { name: 'Browser test host', version: '1.0' },
                   hostCapabilities: { serverTools: {} },
                   hostContext: { theme: 'light' }
@@ -128,7 +128,12 @@ try {
           )
           document.body.append(frame)
         },
-        { html: contents[0].text, result, args }
+        {
+          html: contents[0].text,
+          result,
+          args,
+          protocolVersion: perAction ? '2026-01-26' : '2025-11-21'
+        }
       )
       return page.frameLocator('iframe')
     }
@@ -235,7 +240,7 @@ try {
     server = null
   }
   console.log(
-    'Browser checks passed: real MCP resources, SDK handshake, query interactions, preview/order, inventory planner, both tool modes with prefixes, and mobile layout.'
+    'Browser checks passed: real MCP resources, both Apps protocol versions, query interactions, preview/order, inventory planner, both tool modes with prefixes, and mobile layout.'
   )
 } finally {
   server?.kill()
