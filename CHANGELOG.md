@@ -6,6 +6,12 @@
 
 ## Version 1.6.0 - tbd
 
+### Added
+
+- `weeks_between` is added to the function allowlist of the `query` tool.
+- Function names are case-insensitive, so `ToLower` and `countDistinct` work.
+- The CQN format accepts the pseudo variables `$user.id`, `$locale`, `$now`, `$at` and `$search` in columns and `where`, like the CQL format.
+
 ### Changed
 
 - The `query` tool validates queries more strictly, in both CQL and CQN format:
@@ -15,12 +21,14 @@
   - Associations to entities the service doesn't expose can only be used for their foreign keys, including in inline projections, infix filters and wildcards.
   - Column aliases can be used in `ORDER BY`, `GROUP BY` and `HAVING` as single names, also implicit ones like `count` for `count(*)` and `author_name` for `author.name`. Paths always start with an element.
   - `LIMIT` and `OFFSET` must be non-negative integer literals.
-  - Aliases starting with `$` are refused. Only the pseudo variables `$user.id`, `$locale`, `$now`, `$at` and `$search` can be used, now also in the columns and `where` of the CQN format; `$user.locale`, `$user.roles` and `$user.attr` are refused.
+  - Aliases starting with `$` are refused. Only the pseudo variables `$user.id`, `$locale`, `$now`, `$at` and `$search` can be used; `$user.locale`, `$user.roles` and `$user.attr` are refused.
   - Mixins, unknown expression tokens, malformed parameters and cast types other than built-in types are refused, and expressions can be nested at most 64 levels deep.
-  - Function names are normalized to lowercase, so `ToLower` and `countDistinct` work. `weeks_between` is added to the function allowlist.
-  - Elements annotated with `@cds.api.ignore` are refused in every clause, and wildcards (`*` or no columns) leave them out. Before, only the CQN format's columns and top-level `where` refused them.
 - Expanding an association requires read access to its target entity. Paths and inline projections (`author.name`, `author.{ name }`) are not restricted, consistent with OData.
+
+### Fixed
+
 - An entity with both `@requires` and `@restrict` is only accessible if both grant read access.
+- Elements annotated with `@cds.api.ignore` are refused in every clause of the `query` tool, and wildcards (`*` or no columns) leave them out. Before, only the CQN format's columns and `where` refused them.
 
 ## Version 1.5.0 - 2026-09-17
 
