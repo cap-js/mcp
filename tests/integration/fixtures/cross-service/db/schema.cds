@@ -3,8 +3,6 @@ namespace repro;
 entity Notes {
   key ID       : Integer;
       title    : String;
-      status   : String enum { open; closed; };
-      priority : Integer enum { low = 1; high = 2; };
       category : Association to Categories;
       owner    : Association to Owners;
       parent   : Association to Notes;
