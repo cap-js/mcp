@@ -560,6 +560,29 @@ describe('validateCqnTargets', () => {
       }
     })
 
+    it.each([
+      { '#': '' },
+      { '#': 1 },
+      { '#': {} },
+      { '#': 'open', val: 'open' },
+      { '#': 'open', ref: ['owner', 'email'] },
+      { '#': 'open', func: 'toupper', args: [{ val: 'open' }] },
+      { '#': 'open', xpr: [{ val: 'open' }] },
+      { '#': 'open', list: [{ val: 'open' }] },
+      { '#': 'open', args: [] }
+    ])('rejects a malformed or mixed enum expression: %j', (token) => {
+      expect(check(notes({ where: [{ ref: ['title'] }, '=', token] }))).toMatchObject({
+        valid: false,
+        message: /Malformed/
+      })
+    })
+
+    it('rejects a subquery carrying an enum symbol', () => {
+      expect(
+        check(notes({ where: [{ ref: ['title'] }, '=', { '#': 'open', ...secrets }] }))
+      ).toEqual(SUBQUERY)
+    })
+
     it('rejects mixed or misplaced expression kinds', () => {
       for (const x of [
         { func: 'toupper', ref: ['owner', 'email'] },

@@ -64,6 +64,29 @@ describe('Query validation — CQL format', () => {
     expect(content.data).to.deep.equal([{ ID: 1, title: 'First note' }])
   })
 
+  describe('enum literals', () => {
+    for (const [query, ids] of [
+      ['SELECT ID FROM Notes WHERE status = #open', [1]],
+      ['SELECT ID FROM Notes WHERE status in (#open, #closed) ORDER BY ID', [1, 2]],
+      ['SELECT ID FROM Notes WHERE priority = #high', [1]],
+      ['SELECT ID FROM Notes[status = #open]', [1]],
+      ['SELECT ID FROM Notes WHERE (status = #open and priority = #high)', [1]]
+    ]) {
+      it(`executes ${query}`, async () => {
+        const { content, error } = await cql(query)
+        expect(error).to.be.null
+        expect(content.data).to.deep.equal(ids.map((ID) => ({ ID })))
+      })
+    }
+
+    it('reports unknown enum symbols', async () => {
+      expectRefused(
+        await cql('SELECT ID FROM Notes WHERE status = #missing'),
+        /Unknown enum symbol/
+      )
+    })
+  })
+
   describe('FROM target', () => {
     // The infix filter turns from.ref[0] into an object { id, where }.
     it('refuses another service entity with an infix filter', async () => {

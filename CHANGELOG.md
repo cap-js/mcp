@@ -16,10 +16,12 @@
 
 - The `query` tool validates queries more strictly, in both CQL and CQN format:
   - Subqueries are refused. Use path expressions (`author.name`) or `exists` with an infix filter instead.
-  - Joins and unions are refused. They never ran through application services anyway.
+  - Joins and unions are refused before execution instead of failing in application services.
   - Queries must target a single entity of the service, also with an infix filter or a path. References must resolve within the service; unresolvable references are refused upfront instead of failing in the database.
   - Associations to entities the service doesn't expose, or hides with `@cds.api.ignore`, can only be used for their foreign keys, including in inline projections, infix filters and wildcards.
   - Column aliases can be used in `ORDER BY`, `GROUP BY` and `HAVING` as single names, also implicit ones like `count` for `count(*)` and `author_name` for `author.name`. Paths always start with an element.
+  - Source-alias wildcards and inline projections (`SELECT b.* FROM Books as b`, `b.{ ID, title }`) are refused. Use an unqualified `*` or explicit column paths such as `b.ID` and `b.title`.
+  - CQL enum predicates such as `status = #open` remain supported, including string and numeric enum values.
   - `LIMIT` and `OFFSET` must be non-negative integer literals.
   - Aliases starting with `$` are refused. Only the pseudo variables `$user.id`, `$locale`, `$now`, `$at` and `$search` can be used; `$user.locale`, `$user.tenant`, `$user.roles` and `$user.attr` are refused.
   - Mixins, unknown expression tokens, malformed parameters and cast types other than built-in types are refused, and expressions can be nested at most 64 levels deep.
