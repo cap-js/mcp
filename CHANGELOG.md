@@ -22,7 +22,7 @@
 - Expanding an association requires read access to its target entity. Paths and inline projections (`author.name`, `author.{ name }`) are not restricted, consistent with OData.
 - An entity with both `@requires` and `@restrict` is only accessible if both grant read access.
 
-## Version 1.5.0 - tbd
+## Version 1.5.0 - 2026-09-17
 
 ### Changed
 
