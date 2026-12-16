@@ -89,6 +89,22 @@ describe('@cds.api.ignore annotation', () => {
       expect(error).to.match(/Invalid element reference: price/)
     })
 
+    // CAP's default search covers String elements except ignored ones.
+    it('does not search ignored elements', async () => {
+      const { callTool } = mcpClient('/mcp/api-ignore-test')
+      const search = async (term) => {
+        const { content, error } = await callTool('query', {
+          entity: 'BooksWithIgnored',
+          select: [{ ref: ['ID'] }],
+          search: term
+        })
+        expect(error).to.be.null
+        return content.data.length
+      }
+      expect(await search('Wuthering')).to.be.above(0) // title
+      expect(await search('pseudonym')).to.equal(0) // only in the ignored descr
+    })
+
     it('omits ignored elements when no select is given', async () => {
       const { callTool } = mcpClient('/mcp/api-ignore-test')
       const { content, error } = await callTool('query', { entity: 'BooksWithIgnored' })

@@ -8,6 +8,8 @@ service ApiIgnoreTestService {
     title,
     stock,
     @cds.api.ignore
+    descr,
+    @cds.api.ignore
     price,
     @cds.api.ignore
     currency

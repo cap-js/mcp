@@ -334,6 +334,17 @@ describe('Query validation — CQL format', () => {
       expectRefused(await cql('SELECT random() as x FROM Notes'), /not allowed/)
     })
 
+    it('allows ORDER BY the implicit name of a path behind the subject alias', async () => {
+      const { content, error } = await cql(
+        'SELECT n.ID, n.category.name FROM Notes as n ORDER BY category_name desc'
+      )
+      expect(error).to.be.null
+      expect(content.data).to.deep.equal([
+        { ID: 2, category_name: 'Internal' },
+        { ID: 1, category_name: 'General' }
+      ])
+    })
+
     it('keeps the spelling of unaliased functions as their column name', async () => {
       const { content, error } = await cql('SELECT COUNT(*) FROM Notes ORDER BY COUNT')
       expect(error).to.be.null

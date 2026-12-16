@@ -9,7 +9,7 @@
 ### Added
 
 - `weeks_between` is added to the function allowlist of the `query` tool.
-- Function names are case-insensitive, so `ToLower` and `countDistinct` work.
+- In CQL format, function names are case-insensitive, so `ToLower` and `countDistinct` work.
 - The CQN format accepts the pseudo variables `$user.id`, `$locale`, `$now`, `$at` and `$search` in columns and `where`, like the CQL format.
 
 ### Changed

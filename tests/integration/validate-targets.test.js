@@ -710,6 +710,13 @@ describe('validateCqnTargets', () => {
       expect(cqn.SELECT.excluding).toBeUndefined()
     })
 
+    it.each([
+      ['a subject alias', 'SELECT b.author.name FROM S.Books as b ORDER BY author_name'],
+      ['$self', 'SELECT $self.author.name FROM S.Books ORDER BY author_name']
+    ])('derives implicit column names without %s', (_, q) => {
+      expect(check(parse(q))).toEqual({ valid: true })
+    })
+
     it('keeps the spelling of unaliased functions as their column name', () => {
       const cqn = parse('SELECT COUNT(*) FROM S.Books ORDER BY COUNT')
       expect(check(cqn)).toEqual({ valid: true })
