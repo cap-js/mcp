@@ -584,7 +584,13 @@ describe('validateCqnTargets', () => {
 
     it('accepts built-in cast types only', () => {
       expect(check('SELECT cast(ID as String(10)) as s FROM Notes')).toEqual({ valid: true })
+      expect(check('SELECT cast(ID as cds.Decimal(10, 2)) as d FROM Notes')).toEqual({
+        valid: true
+      })
       for (const cast of [
+        { type: 'cds.NotAType' },
+        { type: 'cds.Association' },
+        { type: 'Composition' },
         { type: 'cds.String) AS c, (SELECT secret FROM repro_Secrets' },
         { _type: 'cds.String' },
         { type: 'cds.String', length: '10) --' }
@@ -623,8 +629,9 @@ describe('validateCqnTargets', () => {
         service S {
           entity Books {
             key ID : Integer; title : String; @cds.api.ignore price : Decimal;
-            author : Association to Authors;
+            author : Association to Authors; hidden : Association to Hidden;
           }
+          @cds.api.ignore entity Hidden { key ID : Integer; secret : String; }
           entity Authors {
             key ID : Integer; name : String; @cds.api.ignore secret : String;
             books : Association to many Books on books.author = $self;
@@ -660,6 +667,21 @@ describe('validateCqnTargets', () => {
     })
 
     it.each([
+      ['a path', 'SELECT ID, hidden.secret FROM S.Books'],
+      ['an exists filter', "SELECT ID FROM S.Books WHERE exists hidden[secret = 'x']"],
+      ['an inline projection', 'SELECT ID, hidden.{ secret } FROM S.Books']
+    ])('allows only foreign keys of an ignored entity in %s', (_, q) => {
+      expect(check(parse(q))).toMatchObject({
+        valid: false,
+        message: expect.stringMatching(/foreign key/)
+      })
+    })
+
+    it('allows the foreign key of an ignored entity', () => {
+      expect(check(parse('SELECT ID, hidden.ID FROM S.Books'))).toEqual({ valid: true })
+    })
+
+    it.each([
       ['an explicit wildcard', 'SELECT * FROM S.Books'],
       ['no columns', 'SELECT FROM S.Books'],
       ['a wildcard next to other columns', 'SELECT *, author.name FROM S.Books']
@@ -686,6 +708,12 @@ describe('validateCqnTargets', () => {
       const cqn = parse('SELECT ID, title FROM S.Books')
       expect(check(cqn)).toEqual({ valid: true })
       expect(cqn.SELECT.excluding).toBeUndefined()
+    })
+
+    it('keeps the spelling of unaliased functions as their column name', () => {
+      const cqn = parse('SELECT COUNT(*) FROM S.Books ORDER BY COUNT')
+      expect(check(cqn)).toEqual({ valid: true })
+      expect(cqn.SELECT.columns[0]).toMatchObject({ func: 'count', as: 'COUNT' })
     })
 
     it('refuses a malformed excluding clause', () => {

@@ -172,6 +172,27 @@ describe('@cds.api.ignore annotation', () => {
       })
     }
 
+    it('allows only foreign keys of an ignored entity in paths', async () => {
+      const { error } = await cql('SELECT ID, genre.name FROM BooksOfAuthors')
+      expect(error).to.match(/only its foreign keys/)
+      const { content, error: fk } = await cql('SELECT ID, genre.ID FROM BooksOfAuthors')
+      expect(fk).to.be.null
+      expect(content.data).to.not.be.empty
+    })
+
+    for (const q of [
+      'SELECT ID, books { * } FROM AuthorsWithBooks',
+      'SELECT ID, books.{ * } FROM AuthorsWithBooks'
+    ]) {
+      it(`omits ignored elements from the nested wildcard in ${q}`, async () => {
+        const { content, error } = await cql(q)
+        expect(error).to.be.null
+        const text = JSON.stringify(content.data)
+        expect(text).to.include('title')
+        expect(text).to.not.include('price')
+      })
+    }
+
     for (const q of ['SELECT * FROM BooksWithIgnored', 'SELECT FROM BooksWithIgnored']) {
       it(`omits ignored elements from ${q}`, async () => {
         const { content, error } = await cql(q)

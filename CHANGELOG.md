@@ -18,16 +18,16 @@
   - Subqueries are refused. Use path expressions (`author.name`) or `exists` with an infix filter instead.
   - Joins and unions are refused. They never ran through application services anyway.
   - Queries must target a single entity of the service, also with an infix filter or a path. References must resolve within the service; unresolvable references are refused upfront instead of failing in the database.
-  - Associations to entities the service doesn't expose can only be used for their foreign keys, including in inline projections, infix filters and wildcards.
+  - Associations to entities the service doesn't expose, or hides with `@cds.api.ignore`, can only be used for their foreign keys, including in inline projections, infix filters and wildcards.
   - Column aliases can be used in `ORDER BY`, `GROUP BY` and `HAVING` as single names, also implicit ones like `count` for `count(*)` and `author_name` for `author.name`. Paths always start with an element.
   - `LIMIT` and `OFFSET` must be non-negative integer literals.
-  - Aliases starting with `$` are refused. Only the pseudo variables `$user.id`, `$locale`, `$now`, `$at` and `$search` can be used; `$user.locale`, `$user.roles` and `$user.attr` are refused.
+  - Aliases starting with `$` are refused. Only the pseudo variables `$user.id`, `$locale`, `$now`, `$at` and `$search` can be used; `$user.locale`, `$user.tenant`, `$user.roles` and `$user.attr` are refused.
   - Mixins, unknown expression tokens, malformed parameters and cast types other than built-in types are refused, and expressions can be nested at most 64 levels deep.
 - Expanding an association requires read access to its target entity. Paths and inline projections (`author.name`, `author.{ name }`) are not restricted, consistent with OData.
 
 ### Fixed
 
-- An entity with both `@requires` and `@restrict` is only accessible if both grant read access.
+- An entity or action with both `@requires` and `@restrict` is only available if both grant access.
 - Elements annotated with `@cds.api.ignore` are refused in every clause of the `query` tool, and wildcards (`*` or no columns) leave them out. Before, only the CQN format's columns and `where` refused them.
 
 ## Version 1.5.0 - 2026-09-17

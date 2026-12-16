@@ -17,6 +17,11 @@ service ReaderService {
   @restrict: [{grant: 'READ', to: 'Admin'}]
   @cds.redirection.target: false
   entity Restricted as projection on repro.Categories;
+
+  // Same for actions: listed only if both annotations grant the user.
+  @requires: 'Reader'
+  @restrict: [{to: 'Admin'}]
+  action adminReport() returns String;
 }
 
 @requires: 'Admin'

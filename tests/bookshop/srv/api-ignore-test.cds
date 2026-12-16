@@ -24,6 +24,25 @@ service ApiIgnoreTestService {
     name
   };
 
+  // Paths from a visible entity into ignored elements and an ignored entity
+  @cds.api.ignore
+  entity HiddenGenres as projection on my.Genres;
+
+  entity BooksOfAuthors as projection on my.Books {
+    key ID,
+    title,
+    @cds.api.ignore
+    price,
+    author : redirected to AuthorsWithBooks,
+    genre  : redirected to HiddenGenres
+  };
+
+  entity AuthorsWithBooks as projection on my.Authors {
+    key ID,
+    name,
+    books : redirected to BooksOfAuthors
+  };
+
   @cds.api.ignore
   action hiddenAction(secret : String) returns String;
 

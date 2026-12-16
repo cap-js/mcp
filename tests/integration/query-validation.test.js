@@ -35,6 +35,19 @@ const expectRefused = (res, pattern) => {
   if (pattern) expect(res.error).to.match(pattern)
 }
 
+describe('Action access', () => {
+  const actions = async (auth) => {
+    const res = await mcpClient('/mcp/reader', auth).mcp('tools/list')
+    const call = res.result?.tools?.find((t) => t.name === 'call')
+    return call?.inputSchema?.properties?.action?.enum ?? []
+  }
+
+  it('lists an action only if @requires and @restrict both grant the user', async () => {
+    expect(await actions('reader:')).to.not.include('adminReport')
+    expect(await actions('admin:')).to.include('adminReport')
+  })
+})
+
 describe('Query validation — CQL format', () => {
   useFormat('cql')
   const cql = (q) => reader().callTool('query', { cql: q })
@@ -319,6 +332,12 @@ describe('Query validation — CQL format', () => {
 
     it('refuses functions not in the allowlist', async () => {
       expectRefused(await cql('SELECT random() as x FROM Notes'), /not allowed/)
+    })
+
+    it('keeps the spelling of unaliased functions as their column name', async () => {
+      const { content, error } = await cql('SELECT COUNT(*) FROM Notes ORDER BY COUNT')
+      expect(error).to.be.null
+      expect(content.data).to.deep.equal([{ COUNT: 2 }])
     })
 
     it('allows $user.id and $now', async () => {
