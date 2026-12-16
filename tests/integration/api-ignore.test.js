@@ -79,6 +79,24 @@ describe('@cds.api.ignore annotation', () => {
       expect(error).to.include('price')
     })
 
+    it('refuses ordering by an ignored element', async () => {
+      const { callTool } = mcpClient('/mcp/api-ignore-test')
+      const { error } = await callTool('query', {
+        entity: 'BooksWithIgnored',
+        select: [{ ref: ['ID'] }],
+        orderBy: [{ ref: ['price'] }]
+      })
+      expect(error).to.match(/Invalid element reference: price/)
+    })
+
+    it('omits ignored elements when no select is given', async () => {
+      const { callTool } = mcpClient('/mcp/api-ignore-test')
+      const { content, error } = await callTool('query', { entity: 'BooksWithIgnored' })
+      expect(error).to.be.null
+      expect(content.data).to.not.be.empty
+      for (const row of content.data) expect(row).to.have.all.keys('ID', 'title', 'stock')
+    })
+
     it('allows selecting visible elements', async () => {
       const { callTool } = mcpClient('/mcp/api-ignore-test')
       const { content, error } = await callTool('query', {
@@ -129,5 +147,38 @@ describe('@cds.api.ignore annotation', () => {
       expect(error).to.exist
       expect(error).to.include('Invalid')
     })
+  })
+
+  describe('elements in CQL format', () => {
+    let previous
+    beforeAll(() => {
+      previous = cds.env.mcp.format
+      cds.env.mcp.format = 'cql'
+    })
+    afterAll(() => {
+      cds.env.mcp.format = previous
+    })
+    const cql = (q) => mcpClient('/mcp/api-ignore-test').callTool('query', { cql: q })
+
+    for (const q of [
+      'SELECT ID, price FROM BooksWithIgnored',
+      'SELECT ID, currency_code FROM BooksWithIgnored',
+      'SELECT ID FROM BooksWithIgnored WHERE price > 0',
+      'SELECT ID FROM BooksWithIgnored ORDER BY price'
+    ]) {
+      it(`refuses ${q}`, async () => {
+        const { error } = await cql(q)
+        expect(error).to.match(/Invalid element reference/)
+      })
+    }
+
+    for (const q of ['SELECT * FROM BooksWithIgnored', 'SELECT FROM BooksWithIgnored']) {
+      it(`omits ignored elements from ${q}`, async () => {
+        const { content, error } = await cql(q)
+        expect(error).to.be.null
+        expect(content.data).to.not.be.empty
+        for (const row of content.data) expect(row).to.have.all.keys('ID', 'title', 'stock')
+      })
+    }
   })
 })

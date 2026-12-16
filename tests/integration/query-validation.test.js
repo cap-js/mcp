@@ -423,4 +423,36 @@ describe('Query validation — CQN format', () => {
     })
     expect(error).to.be.null
   })
+
+  it('allows pseudo variables in select and where', async () => {
+    const { content, error } = await query({
+      entity: 'Notes',
+      select: [{ ref: ['ID'] }, { ref: ['$now'], as: 'n' }, { ref: ['$user', 'id'], as: 'u' }],
+      where: [
+        { ref: ['$user', 'id'] },
+        '=',
+        { val: 'reader' },
+        'and',
+        { ref: ['$now'] },
+        'is',
+        'not null'
+      ]
+    })
+    expect(error).to.be.null
+    expect(content.data[0]).to.include({ u: 'reader' })
+  })
+
+  it('refuses unsupported pseudo variables in select and where', async () => {
+    expectRefused(
+      await query({ entity: 'Notes', select: [{ ref: ['$user', 'tenant'], as: 't' }] }),
+      /Supported are \$user.id/
+    )
+    expectRefused(
+      await query({
+        entity: 'Notes',
+        where: [{ ref: ['$user', 'tenant'] }, '=', { val: 't1' }]
+      }),
+      /Supported are \$user.id/
+    )
+  })
 })

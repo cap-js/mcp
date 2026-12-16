@@ -613,4 +613,87 @@ describe('validateCqnTargets', () => {
       }
     })
   })
+
+  describe('@cds.api.ignore elements', () => {
+    // Books.price and Authors.secret are hidden from the API; Books.author and
+    // Authors.books lead to them through paths, filters and nested projections.
+    let definitions
+    beforeAll(async () => {
+      const csn = cds.compile(`
+        service S {
+          entity Books {
+            key ID : Integer; title : String; @cds.api.ignore price : Decimal;
+            author : Association to Authors;
+          }
+          entity Authors {
+            key ID : Integer; name : String; @cds.api.ignore secret : String;
+            books : Association to many Books on books.author = $self;
+          }
+        }`)
+      definitions = cds.linked(cds.compile.for.nodejs(csn)).definitions
+    })
+    const parse = (q) => (typeof q === 'string' ? cds.parse.cql(q) : q)
+    const check = (cqn) =>
+      validateCqnTargets(cqn, {
+        allowedEntities: new Set(['Books', 'Authors']),
+        serviceName: 'S',
+        definitions
+      })
+    const INVALID = { valid: false, message: expect.stringMatching(/^Invalid element reference/) }
+
+    it.each([
+      ['in columns', 'SELECT ID, price FROM S.Books'],
+      ['in where', 'SELECT ID FROM S.Books WHERE price > 0'],
+      ['in order by', 'SELECT ID FROM S.Books ORDER BY price'],
+      ['in having', 'SELECT ID FROM S.Books GROUP BY ID HAVING max(price) > 0'],
+      ['in a function argument', 'SELECT ID, round(price) as p FROM S.Books'],
+      ['at the end of a path', 'SELECT ID, author.secret FROM S.Books'],
+      ['in an infix filter', "SELECT ID, author[secret = 'x'].name FROM S.Books"],
+      ['in an exists filter', "SELECT ID FROM S.Books WHERE exists author[secret = 'x']"],
+      ['in an expand', 'SELECT ID, author { secret } FROM S.Books'],
+      ['in a FROM infix filter', 'SELECT ID FROM S.Books[price > 0]'],
+      ['in a FROM path filter', "SELECT name FROM S.Books[1=1]:author[secret = 'x']"],
+      // The alias would only be a fallback: CAP resolves the name to the element.
+      ['shadowed by an alias', 'SELECT title as price FROM S.Books ORDER BY price']
+    ])('refuses an ignored element %s', (_, q) => {
+      expect(check(parse(q))).toMatchObject(INVALID)
+    })
+
+    it.each([
+      ['an explicit wildcard', 'SELECT * FROM S.Books'],
+      ['no columns', 'SELECT FROM S.Books'],
+      ['a wildcard next to other columns', 'SELECT *, author.name FROM S.Books']
+    ])('excludes ignored elements from %s', (_, q) => {
+      const cqn = parse(q)
+      expect(check(cqn)).toEqual({ valid: true })
+      expect(cqn.SELECT.excluding).toEqual(['price'])
+    })
+
+    it('excludes ignored elements from a nested wildcard', () => {
+      const cqn = parse('SELECT ID, author { * } FROM S.Books')
+      expect(check(cqn)).toEqual({ valid: true })
+      expect(cqn.SELECT.excluding).toBeUndefined()
+      expect(cqn.SELECT.columns[1].excluding).toEqual(['secret'])
+    })
+
+    it('keeps the excluding clause of the query', () => {
+      const cqn = parse('SELECT from S.Books { * } excluding { title }')
+      expect(check(cqn)).toEqual({ valid: true })
+      expect(cqn.SELECT.excluding).toEqual(['title', 'price'])
+    })
+
+    it('leaves explicit columns untouched', () => {
+      const cqn = parse('SELECT ID, title FROM S.Books')
+      expect(check(cqn)).toEqual({ valid: true })
+      expect(cqn.SELECT.excluding).toBeUndefined()
+    })
+
+    it('refuses a malformed excluding clause', () => {
+      const cqn = { SELECT: { from: { ref: ['S.Books'] }, excluding: [{ ref: ['price'] }] } }
+      expect(check(cqn)).toMatchObject({
+        valid: false,
+        message: expect.stringMatching(/Malformed/)
+      })
+    })
+  })
 })
