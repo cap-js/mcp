@@ -8,7 +8,7 @@
 
 ### Changed
 
-- The `query` tool validates queries with the rules of the built-in MCP adapter of `@sap/cds` 10.3, in both CQL and CQN format:
+- The `query` tool validates queries more strictly, in both CQL and CQN format:
   - Subqueries are refused. Use path expressions (`author.name`) or `exists` with an infix filter instead.
   - Joins and unions are refused. They never ran through application services anyway.
   - Queries must target a single entity of the service, also with an infix filter or a path. References must resolve within the service; unresolvable references are refused upfront instead of failing in the database.

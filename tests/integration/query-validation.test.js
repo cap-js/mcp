@@ -4,7 +4,7 @@ const { expect } = test
 const mcpClient = require('./mcp-test-client')(test)
 
 /**
- * Query validation rules aligned with the built-in MCP/HCQL validator.
+ * Query validation rules of the query tool.
  *
  * Fixture: ReaderService (requires Reader) exposes Notes and an admin-only
  * Categories entity. Notes.owner targets repro.Owners, which ReaderService
@@ -302,7 +302,7 @@ describe('Query validation — CQL format', () => {
       })
     }
 
-    // Value functions beyond the built-in adapter's list stay allowed for compatibility.
+    // Common value functions stay allowed for compatibility.
     for (const fn of [
       'coalesce(title, title)',
       'lower(title)',
