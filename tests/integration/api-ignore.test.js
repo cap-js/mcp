@@ -79,6 +79,40 @@ describe('@cds.api.ignore annotation', () => {
       expect(error).to.include('price')
     })
 
+    it('refuses ordering by an ignored element', async () => {
+      const { callTool } = mcpClient('/mcp/api-ignore-test')
+      const { error } = await callTool('query', {
+        entity: 'BooksWithIgnored',
+        select: [{ ref: ['ID'] }],
+        orderBy: [{ ref: ['price'] }]
+      })
+      expect(error).to.match(/Invalid element reference: price/)
+    })
+
+    // CAP's default search covers String elements except ignored ones.
+    it('does not search ignored elements', async () => {
+      const { callTool } = mcpClient('/mcp/api-ignore-test')
+      const search = async (term) => {
+        const { content, error } = await callTool('query', {
+          entity: 'BooksWithIgnored',
+          select: [{ ref: ['ID'] }],
+          search: term
+        })
+        expect(error).to.be.null
+        return content.data.length
+      }
+      expect(await search('Wuthering')).to.be.above(0) // title
+      expect(await search('pseudonym')).to.equal(0) // only in the ignored descr
+    })
+
+    it('omits ignored elements when no select is given', async () => {
+      const { callTool } = mcpClient('/mcp/api-ignore-test')
+      const { content, error } = await callTool('query', { entity: 'BooksWithIgnored' })
+      expect(error).to.be.null
+      expect(content.data).to.not.be.empty
+      for (const row of content.data) expect(row).to.have.all.keys('ID', 'title', 'stock')
+    })
+
     it('allows selecting visible elements', async () => {
       const { callTool } = mcpClient('/mcp/api-ignore-test')
       const { content, error } = await callTool('query', {
@@ -129,5 +163,59 @@ describe('@cds.api.ignore annotation', () => {
       expect(error).to.exist
       expect(error).to.include('Invalid')
     })
+  })
+
+  describe('elements in CQL format', () => {
+    let previous
+    beforeAll(() => {
+      previous = cds.env.mcp.format
+      cds.env.mcp.format = 'cql'
+    })
+    afterAll(() => {
+      cds.env.mcp.format = previous
+    })
+    const cql = (q) => mcpClient('/mcp/api-ignore-test').callTool('query', { cql: q })
+
+    for (const q of [
+      'SELECT ID, price FROM BooksWithIgnored',
+      'SELECT ID, currency_code FROM BooksWithIgnored',
+      'SELECT ID FROM BooksWithIgnored WHERE price > 0',
+      'SELECT ID FROM BooksWithIgnored ORDER BY price'
+    ]) {
+      it(`refuses ${q}`, async () => {
+        const { error } = await cql(q)
+        expect(error).to.match(/Invalid element reference/)
+      })
+    }
+
+    it('allows only foreign keys of an ignored entity in paths', async () => {
+      const { error } = await cql('SELECT ID, genre.name FROM BooksOfAuthors')
+      expect(error).to.match(/only its foreign keys/)
+      const { content, error: fk } = await cql('SELECT ID, genre.ID FROM BooksOfAuthors')
+      expect(fk).to.be.null
+      expect(content.data).to.not.be.empty
+    })
+
+    for (const q of [
+      'SELECT ID, books { * } FROM AuthorsWithBooks',
+      'SELECT ID, books.{ * } FROM AuthorsWithBooks'
+    ]) {
+      it(`omits ignored elements from the nested wildcard in ${q}`, async () => {
+        const { content, error } = await cql(q)
+        expect(error).to.be.null
+        const text = JSON.stringify(content.data)
+        expect(text).to.include('title')
+        expect(text).to.not.include('price')
+      })
+    }
+
+    for (const q of ['SELECT * FROM BooksWithIgnored', 'SELECT FROM BooksWithIgnored']) {
+      it(`omits ignored elements from ${q}`, async () => {
+        const { content, error } = await cql(q)
+        expect(error).to.be.null
+        expect(content.data).to.not.be.empty
+        for (const row of content.data) expect(row).to.have.all.keys('ID', 'title', 'stock')
+      })
+    }
   })
 })

@@ -165,18 +165,12 @@ describe('SQL Format Mode (cds.env.mcp.format = "cql")', () => {
       expect(content.data[0].title).to.equal('Wuthering Heights')
     })
 
-    // REVISIT: This test is not really useful
-    it('supports implicit aliases with JOIN', async () => {
+    it('rejects JOIN with implicit aliases', async () => {
       const { callTool } = mcpClient('/mcp/no-service-limit')
       const { error } = await callTool('query', {
         cql: 'SELECT b.ID, b.title FROM NoServiceLimitService.NormalBooks b INNER JOIN NoServiceLimitService.Genres g ON b.genre_ID = g.ID'
       })
-      // Should not fail with parse/alias error — implicit aliases are SQL standard
-      // (may fail at CAP runtime for other reasons like unsupported JOIN)
-      if (error) {
-        expect(error).to.not.include('compilation failed')
-        expect(error).to.not.include('cannot be resolved')
-      }
+      expect(error).to.include('Joins are not supported')
     })
 
     it('supports OFFSET without false alias detection', async () => {
@@ -211,16 +205,16 @@ describe('SQL Format Mode (cds.env.mcp.format = "cql")', () => {
         cql: 'SELECT b.ID FROM CatalogService.Books as b INNER JOIN AdminService.Authors as a ON b.authorID = a.ID'
       })
       expect(error).to.not.be.null
-      expect(error).to.include('cannot be resolved')
+      expect(error).to.include('Joins are not supported')
     })
 
     it('rejects subselect referencing another service entity', async () => {
       const { callTool } = mcpClient()
       const { error } = await callTool('query', {
-        cql: 'SELECT ID FROM CatalogService.Books WHERE author_ID IN (SELECT ID FROM AdminService.Authors)'
+        cql: 'SELECT ID FROM CatalogService.Books WHERE authorID IN (SELECT ID FROM AdminService.Authors)'
       })
       expect(error).to.not.be.null
-      expect(error).to.include('cannot be resolved')
+      expect(error).to.include('Subqueries are not supported')
     })
 
     it('rejects direct access to raw DB entity', async () => {
@@ -238,20 +232,15 @@ describe('SQL Format Mode (cds.env.mcp.format = "cql")', () => {
         cql: 'SELECT ID FROM (SELECT ID FROM CatalogService.Books UNION ALL SELECT ID FROM AdminService.Authors)'
       })
       expect(error).to.not.be.null
-      expect(error).to.include('cannot be resolved')
+      expect(error).to.include('Unions are not supported')
     })
 
-    // REVISIT: This test is not really useful
-    it('allows JOIN within same service (passes validation)', async () => {
+    it('rejects JOIN within same service', async () => {
       const { callTool } = mcpClient('/mcp/no-service-limit')
       const { error } = await callTool('query', {
         cql: 'SELECT b.ID, b.title FROM NoServiceLimitService.NormalBooks as b INNER JOIN NoServiceLimitService.Genres as g ON b.genre_ID = g.ID'
       })
-      // Should NOT be blocked by our cross-service validation
-      // (may still fail at CAP runtime level for other reasons)
-      if (error) {
-        expect(error).to.not.include('cannot be resolved')
-      }
+      expect(error).to.include('Joins are not supported')
     })
   })
 

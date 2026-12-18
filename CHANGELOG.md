@@ -4,6 +4,31 @@
 - The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - This project adheres to [Semantic Versioning](https://semver.org/).
 
+## Version 1.6.0 - 2026-12-18
+
+### Added
+
+- `weeks_between` is added to the function allowlist of the `query` tool.
+- The CQN format accepts the pseudo variables `$user.id`, `$locale`, `$now`, `$at` and `$search` in columns and `where`, like the CQL format.
+
+### Changed
+
+- The `query` tool validates CQL and CQN queries against the service model before execution, with the same rules for both formats and error messages that suggest alternatives:
+  - Subqueries are refused. Use path expressions (`author.name`) or `exists` with an infix filter instead.
+  - Joins and unions are refused before execution instead of failing in application services.
+  - Queries must target a single entity of the service, also with an infix filter or a path. References must resolve within the service; unresolvable references are refused upfront instead of failing in the database.
+  - Column aliases can be used in `ORDER BY`, `GROUP BY` and `HAVING` as single names, also implicit ones like `count` for `count(*)` and `author_name` for `author.name`. Paths always start with an element.
+  - Source-alias wildcards and inline projections (`SELECT b.* FROM Books as b`, `b.{ ID, title }`) are refused. Use an unqualified `*` or explicit column paths such as `b.ID` and `b.title`.
+  - Symbolic enum literals such as `#open` are refused. Use the enum's stored string or numeric value instead.
+  - `LIMIT` and `OFFSET` must be non-negative integer literals.
+  - Aliases starting with `$` are refused. Only the pseudo variables `$user.id`, `$locale`, `$now`, `$at` and `$search` can be used; `$user.locale`, `$user.tenant`, `$user.roles` and `$user.attr` are refused.
+  - Mixins, unknown expression tokens, malformed parameters and cast types other than built-in types are refused.
+
+### Fixed
+
+- In CQL format, function names are case-insensitive, so `ToLower` and `countDistinct` work.
+- Access checks follow CAP: an entity or action with both `@requires` and `@restrict` is only available if both grant access.
+
 ## Version 1.5.0 - 2026-09-17
 
 ### Changed

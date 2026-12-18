@@ -249,7 +249,7 @@ describe('SQL Format Security', () => {
       const { error } = await callTool('query', {
         cql: 'SELECT ID, (SELECT name FROM AdminService.Authors LIMIT 1) as leaked FROM CatalogService.Books'
       })
-      expect(error).to.not.be.null
+      expect(error).to.include('Subqueries are not supported')
     })
   })
 
