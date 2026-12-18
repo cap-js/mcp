@@ -4,7 +4,7 @@
 - The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - This project adheres to [Semantic Versioning](https://semver.org/).
 
-## Version 1.6.0 - tbd
+## Version 1.6.0 - 2026-12-18
 
 ### Added
 
