@@ -211,6 +211,15 @@ describe('SQL Format Mode (cds.env.mcp.format = "cql")', () => {
       expect(error).to.match(/distinct cannot be combined with groupBy/)
     })
 
+    it('rejects SELECT DISTINCT with a CDL-style cast on an element', async () => {
+      // `price as p : Integer` parses to a plain ref with a cast, unlike CAST(...), which is an xpr
+      const { callTool } = mcpClient('/mcp/limit')
+      const { error } = await callTool('query', {
+        cql: 'SELECT DISTINCT price as p : Integer FROM LimitService.SeparateAnnotationBooks'
+      })
+      expect(error).to.match(/distinct supports plain element references only/)
+    })
+
     it('supports infix filter on FROM entity', async () => {
       const { callTool } = mcpClient('/mcp/admin', 'alice:')
       const { content, error } = await callTool('query', {
