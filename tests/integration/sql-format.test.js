@@ -182,6 +182,16 @@ describe('SQL Format Mode (cds.env.mcp.format = "cql")', () => {
       expect(content.data).to.have.lengthOf(2)
     })
 
+    it('applies the entity default limit to SELECT DISTINCT', async () => {
+      // SeparateAnnotationBooks: @cds.query.limit.default: 3
+      const { callTool } = mcpClient('/mcp/limit')
+      const { content, error } = await callTool('query', {
+        cql: 'SELECT DISTINCT ID FROM LimitService.SeparateAnnotationBooks'
+      })
+      expect(error).to.be.null
+      expect(content.data).to.have.lengthOf(3)
+    })
+
     it('supports infix filter on FROM entity', async () => {
       const { callTool } = mcpClient('/mcp/admin', 'alice:')
       const { content, error } = await callTool('query', {

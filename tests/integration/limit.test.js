@@ -229,6 +229,36 @@ describe('@cds.query.limit', () => {
     })
   })
 
+  describe('distinct', () => {
+    // Distinct titles: the 200 generated books plus the bookshop seed data
+    const distinctTitles = {
+      entity: 'FullLimitBooks',
+      select: [{ ref: ['title'] }],
+      distinct: true
+    }
+
+    it('applies entity default of 5', async () => {
+      const { callTool } = mcpClient('/mcp/limit')
+      const { content, error } = await callTool('query', distinctTitles)
+      expect(error).to.be.null
+      expect(content.data).to.have.lengthOf(5)
+    })
+
+    it('enforces entity max of 25 when user limit exceeds it', async () => {
+      const { callTool } = mcpClient('/mcp/limit')
+      const { content, error } = await callTool('query', { ...distinctTitles, limit: 100 })
+      expect(error).to.be.null
+      expect(content.data).to.have.lengthOf(25)
+    })
+
+    it('allows user limit within max', async () => {
+      const { callTool } = mcpClient('/mcp/limit')
+      const { content, error } = await callTool('query', { ...distinctTitles, limit: 3 })
+      expect(error).to.be.null
+      expect(content.data).to.have.lengthOf(3)
+    })
+  })
+
   describe('offset', () => {
     // Stable order helper — sort by ID to make page contents predictable
     const orderById = [{ ref: ['ID'], sort: 'asc' }]
@@ -332,22 +362,19 @@ describe('@cds.query.limit', () => {
       expect(content.count).to.equal(1)
     })
 
-    it('offset is ignored when distinct: true', async () => {
+    it('offset applies when distinct: true', async () => {
       const { callTool } = mcpClient('/mcp/limit')
-      const { content: withOffset, error: e1 } = await callTool('query', {
+      const args = {
         entity: 'MaxOverrideBooks',
-        select: [{ ref: ['currency_code'] }],
+        select: [{ ref: ['ID'] }],
         distinct: true,
-        offset: 100
-      })
-      const { content: noOffset, error: e2 } = await callTool('query', {
-        entity: 'MaxOverrideBooks',
-        select: [{ ref: ['currency_code'] }],
-        distinct: true
-      })
+        orderBy: orderById
+      }
+      const { content: all, error: e1 } = await callTool('query', { ...args, limit: 6 })
+      const { content: page, error: e2 } = await callTool('query', { ...args, limit: 3, offset: 3 })
       expect(e1).to.be.null
       expect(e2).to.be.null
-      expect(withOffset.count).to.equal(noOffset.count)
+      expect(page.data).to.deep.equal(all.data.slice(3))
     })
 
     it('rejects negative offset via Zod validation', async () => {

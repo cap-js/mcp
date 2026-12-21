@@ -4,6 +4,12 @@
 - The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - This project adheres to [Semantic Versioning](https://semver.org/).
 
+## Version 1.6.1 - tbd
+
+### Fixed
+
+- The `query` tool applies `@cds.query.limit` to `distinct` queries. In the CQN format, `limit` and `offset` are no longer ignored when `distinct` is set.
+
 ## Version 1.6.0 - 2026-12-18
 
 ### Added
