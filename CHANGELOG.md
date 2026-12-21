@@ -9,6 +9,7 @@
 ### Fixed
 
 - The `query` tool applies `@cds.query.limit` to `distinct` queries. In the CQN format, `limit` and `offset` are no longer ignored when `distinct` is set.
+- `distinct` queries on non-key elements run as `GROUP BY` so that paging works on PostgreSQL and SAP HANA. `distinct` combined with `groupBy`, `expand`, or expressions mixed with elements is rejected with an error.
 
 ## Version 1.6.0 - 2026-12-18
 

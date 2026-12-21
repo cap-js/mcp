@@ -192,6 +192,25 @@ describe('SQL Format Mode (cds.env.mcp.format = "cql")', () => {
       expect(content.data).to.have.lengthOf(3)
     })
 
+    it('applies the entity default limit to SELECT DISTINCT on non-key columns', async () => {
+      const { callTool } = mcpClient('/mcp/limit')
+      const { content, error } = await callTool('query', {
+        cql: 'SELECT DISTINCT title FROM LimitService.SeparateAnnotationBooks ORDER BY title'
+      })
+      expect(error).to.be.null
+      expect(content.data).to.have.lengthOf(3)
+      const titles = content.data.map((b) => b.title)
+      expect(titles).to.deep.equal([...new Set(titles)].sort())
+    })
+
+    it('rejects SELECT DISTINCT with GROUP BY', async () => {
+      const { callTool } = mcpClient('/mcp/limit')
+      const { error } = await callTool('query', {
+        cql: 'SELECT DISTINCT author_ID, count(*) as n FROM LimitService.SeparateAnnotationBooks GROUP BY author_ID'
+      })
+      expect(error).to.match(/distinct cannot be combined with groupBy/)
+    })
+
     it('supports infix filter on FROM entity', async () => {
       const { callTool } = mcpClient('/mcp/admin', 'alice:')
       const { content, error } = await callTool('query', {
