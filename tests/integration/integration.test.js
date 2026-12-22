@@ -1007,6 +1007,28 @@ describe('query', () => {
       const codes = content.data.map((b) => b.currency_code)
       expect(codes.length).to.equal([...new Set(codes)].length)
     })
+
+    it('supports aliases and association paths on a draft-enabled entity', async () => {
+      const { callTool } = mcpClient('/mcp/admin', 'alice:')
+      const args = { entity: 'Books', select: [{ ref: ['author', 'name'], as: 'author' }] }
+      const { content: books, error: e1 } = await callTool('query', args)
+      const { content, error: e2 } = await callTool('query', { ...args, distinct: true })
+      expect(e1).to.be.null
+      expect(e2).to.be.null
+      const authors = content.data.map((b) => b.author)
+      expect(authors).to.have.members([...new Set(books.data.map((b) => b.author))])
+      expect(authors.length).to.be.lessThan(books.data.length)
+    })
+
+    it('rejects distinct with expand', async () => {
+      const { callTool } = mcpClient('/mcp/admin', 'alice:')
+      const { error } = await callTool('query', {
+        entity: 'Books',
+        select: [{ ref: ['title'] }, { ref: ['author'], expand: [{ ref: ['name'] }] }],
+        distinct: true
+      })
+      expect(error).to.match(/distinct supports plain element references only/)
+    })
   })
 
   describe('one', () => {

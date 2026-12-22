@@ -229,6 +229,115 @@ describe('@cds.query.limit', () => {
     })
   })
 
+  describe('distinct', () => {
+    // Distinct titles: the 200 generated books plus the bookshop seed data
+    const distinctTitles = {
+      entity: 'FullLimitBooks',
+      select: [{ ref: ['title'] }],
+      distinct: true
+    }
+
+    it('applies entity default of 5', async () => {
+      const { callTool } = mcpClient('/mcp/limit')
+      const { content, error } = await callTool('query', distinctTitles)
+      expect(error).to.be.null
+      expect(content.data).to.have.lengthOf(5)
+    })
+
+    it('enforces entity max of 25 when user limit exceeds it', async () => {
+      const { callTool } = mcpClient('/mcp/limit')
+      const { content, error } = await callTool('query', { ...distinctTitles, limit: 100 })
+      expect(error).to.be.null
+      expect(content.data).to.have.lengthOf(25)
+    })
+
+    it('allows user limit within max', async () => {
+      const { callTool } = mcpClient('/mcp/limit')
+      const { content, error } = await callTool('query', { ...distinctTitles, limit: 3 })
+      expect(error).to.be.null
+      expect(content.data).to.have.lengthOf(3)
+    })
+
+    it('returns unique values for non-key columns', async () => {
+      // All 200 generated books share author_ID 101 and currency USD
+      const { callTool } = mcpClient('/mcp/limit')
+      const { content, error } = await callTool('query', {
+        entity: 'FullLimitBooks',
+        select: [{ ref: ['author_ID'] }, { ref: ['currency_code'] }],
+        distinct: true,
+        where: [{ ref: ['ID'] }, '>=', { val: 1000 }]
+      })
+      expect(error).to.be.null
+      expect(content.data).to.deep.equal([{ author_ID: 101, currency_code: 'USD' }])
+    })
+
+    it('pages through non-key columns with orderBy and offset', async () => {
+      const { callTool } = mcpClient('/mcp/limit')
+      const args = { ...distinctTitles, orderBy: [{ ref: ['title'], sort: 'desc' }] }
+      const { content: all, error: e1 } = await callTool('query', { ...args, limit: 6 })
+      const { content: page, error: e2 } = await callTool('query', { ...args, limit: 3, offset: 3 })
+      expect(e1).to.be.null
+      expect(e2).to.be.null
+      const titles = all.data.map((b) => b.title)
+      expect(titles).to.deep.equal([...titles].sort().reverse())
+      expect(page.data).to.deep.equal(all.data.slice(3))
+    })
+
+    it('applies the limit when the keys are selected', async () => {
+      const { callTool } = mcpClient('/mcp/limit')
+      const { content, error } = await callTool('query', {
+        entity: 'FullLimitBooks',
+        select: [{ ref: ['ID'] }, { ref: ['title'] }],
+        distinct: true
+      })
+      expect(error).to.be.null
+      expect(content.data).to.have.lengthOf(5)
+    })
+
+    it('applies the limit without explicit columns', async () => {
+      const { callTool } = mcpClient('/mcp/limit')
+      const { content, error } = await callTool('query', {
+        entity: 'FullLimitBooks',
+        distinct: true
+      })
+      expect(error).to.be.null
+      expect(content.data).to.have.lengthOf(5)
+    })
+
+    it('supports aggregate-only columns', async () => {
+      const { callTool } = mcpClient('/mcp/limit')
+      const { content, error } = await callTool('query', {
+        entity: 'FullLimitBooks',
+        select: [{ func: 'count', args: ['*'], as: 'n' }],
+        distinct: true,
+        where: [{ ref: ['ID'] }, '>=', { val: 1000 }]
+      })
+      expect(error).to.be.null
+      expect(content.data).to.deep.equal([{ n: 200 }])
+    })
+
+    it('rejects distinct combined with groupBy', async () => {
+      const { callTool } = mcpClient('/mcp/limit')
+      const { error } = await callTool('query', {
+        entity: 'FullLimitBooks',
+        select: [{ ref: ['author_ID'] }, { func: 'count', args: ['*'], as: 'n' }],
+        groupBy: ['author_ID'],
+        distinct: true
+      })
+      expect(error).to.match(/distinct cannot be combined with groupBy/)
+    })
+
+    it('rejects distinct with functions mixed with elements', async () => {
+      const { callTool } = mcpClient('/mcp/limit')
+      const { error } = await callTool('query', {
+        entity: 'FullLimitBooks',
+        select: [{ ref: ['title'] }, { func: 'toupper', args: [{ ref: ['title'] }], as: 'T' }],
+        distinct: true
+      })
+      expect(error).to.match(/distinct supports plain element references only/)
+    })
+  })
+
   describe('offset', () => {
     // Stable order helper — sort by ID to make page contents predictable
     const orderById = [{ ref: ['ID'], sort: 'asc' }]
@@ -332,22 +441,19 @@ describe('@cds.query.limit', () => {
       expect(content.count).to.equal(1)
     })
 
-    it('offset is ignored when distinct: true', async () => {
+    it('offset applies when distinct: true', async () => {
       const { callTool } = mcpClient('/mcp/limit')
-      const { content: withOffset, error: e1 } = await callTool('query', {
+      const args = {
         entity: 'MaxOverrideBooks',
-        select: [{ ref: ['currency_code'] }],
+        select: [{ ref: ['ID'] }],
         distinct: true,
-        offset: 100
-      })
-      const { content: noOffset, error: e2 } = await callTool('query', {
-        entity: 'MaxOverrideBooks',
-        select: [{ ref: ['currency_code'] }],
-        distinct: true
-      })
+        orderBy: orderById
+      }
+      const { content: all, error: e1 } = await callTool('query', { ...args, limit: 6 })
+      const { content: page, error: e2 } = await callTool('query', { ...args, limit: 3, offset: 3 })
       expect(e1).to.be.null
       expect(e2).to.be.null
-      expect(withOffset.count).to.equal(noOffset.count)
+      expect(page.data).to.deep.equal(all.data.slice(3))
     })
 
     it('rejects negative offset via Zod validation', async () => {
