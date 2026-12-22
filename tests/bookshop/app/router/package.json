@@ -4,6 +4,9 @@
     "start": "node node_modules/@sap/approuter/approuter.js"
   },
   "dependencies": {
-    "@sap/approuter": "^20.0.0"
+    "@sap/approuter": "^23.5.0"
+  },
+  "overrides": {
+    "ws": "^8.23.0"
   }
 }
